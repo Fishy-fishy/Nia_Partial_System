@@ -1,0 +1,662 @@
+{% extends 'nia_app/base.html' %}
+{% block nav_asa_vs_ada %}<a href="{% url 'asa_vs_ada' %}" class="nav-link">ASA vs ADA</a>{% endblock %}
+{% block nav_label_1 %}Advice Debit Account Received{% endblock %}
+{% block nav_label_2 %}Status of Funds{% endblock %}
+{% block nav_label_3 %}Advice Debit Account Released{% endblock %}
+
+{% load humanize %}
+{% block title %}{{ title }} — NIA{% endblock %}
+{% block content %}
+<style>
+    /* Scoped modern styles for the search component */
+    .search-component-wrapper {
+        font-family: system-ui, -apple-system, sans-serif;
+    }
+    
+    /* CRITICAL: Force parent sections to allow dropdown overflowing */
+    .form-section, .form-section-body, .form-row {
+        overflow: visible !important;
+    }
+
+    .custom-search-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        background-color: #ffffff;
+        transition: all 0.2s ease-in-out;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    }
+    .custom-search-wrapper:focus-within {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+    .custom-search-input {
+        width: 100%;
+        padding: 11px 40px 11px 14px;
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 0.95rem;
+        color: #1f2937;
+    }
+    .custom-search-input::placeholder {
+        color: #9ca3af;
+    }
+    .custom-search-icon {
+        position: absolute;
+        right: 14px;
+        color: #9ca3af;
+        pointer-events: none;
+        font-size: 0.95rem;
+    }
+    .custom-dropdown {
+        display: none;
+        position: absolute;
+        left: 0;
+        right: 0;
+        /* Bumped up z-index to make sure it floats cleanly over other fields */
+        z-index: 9999; 
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        margin-top: 6px;
+        /* Added extra padding-bottom so the last item never touches the raw edge */
+        padding: 4px 0 12px 0; 
+        list-style: none;
+        max-height: 280px;
+        overflow-y: auto;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.15);
+    }
+    /* Sleek scrollbar for the dropdown */
+    .custom-dropdown::-webkit-scrollbar {
+        width: 6px;
+    }
+    .custom-dropdown::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .custom-dropdown::-webkit-scrollbar-thumb {
+        background: #d1d5db;
+        border-radius: 10px;
+    }
+    .custom-dropdown::-webkit-scrollbar-thumb:hover {
+        background: #9ca3af;
+    }
+
+    /* Layout for ASA search + ASA received date sitting side by side */
+    .asa-reference-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+    }
+    .asa-search-col {
+        flex: 1 1 auto;
+        min-width: 0; /* allow shrinking, prevents flex overflow */
+    }
+    .asa-date-col {
+        flex: 0 0 220px;
+    }
+    .asa-date-col input[type="date"] {
+        width: 100%;
+        padding: 11px 14px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        background-color: #ffffff;
+        font-size: 0.95rem;
+        color: #1f2937;
+        outline: none;
+        transition: all 0.2s ease-in-out;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    }
+    .asa-date-col input[type="date"]:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+    @media (max-width: 640px) {
+        .asa-reference-row {
+            flex-direction: column;
+        }
+        .asa-date-col {
+            flex: 1 1 auto;
+        }
+    }
+
+    /* CIS breakdown table styles */
+    #cis-breakdown-section table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+    }
+    #cis-breakdown-section thead tr {
+        text-align: left;
+        background-color: #ffffff;
+        border-bottom: 2px solid #e5e7eb;
+    }
+    #cis-breakdown-section th {
+        padding: 8px 6px;
+        background-color: #ffffff;
+        color: #374151;
+    }
+    #cis-breakdown-section td {
+        padding: 8px 6px;
+    }
+    #cis-breakdown-section tbody tr {
+        border-bottom: 1px solid #f3f4f6;
+    }
+    .cis-amount-input {
+        width: 100%;
+        padding: 6px 8px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        text-align: right;
+        font-size: 0.9rem;
+        outline: none;
+        transition: all 0.2s ease-in-out;
+    }
+    .cis-amount-input:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+    .cis-amount-input.over-limit {
+        border-color: #dc2626;
+        background-color: #fef2f2;
+        color: #dc2626;
+    }
+    .cis-amount-input.over-limit:focus {
+        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+    }
+    .cis-amount-cell {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 3px;
+    }
+    .cis-amount-error {
+        font-size: 0.72rem;
+        color: #dc2626;
+        display: none;
+        white-space: nowrap;
+    }
+    .cis-amount-error.show {
+        display: block;
+    }
+    #cis-empty-msg {
+        padding: 14px 6px;
+        color: #9ca3af;
+        font-size: 0.9rem;
+    }
+    #cis-totals-row {
+        display: flex;
+        justify-content: flex-end;
+        gap: 24px;
+        padding: 12px 6px 4px 6px;
+        border-top: 1px solid #e5e7eb;
+        margin-top: 4px;
+        font-size: 0.9rem;
+    }
+    #cis-totals-row .cis-total-label {
+        color: #6b7280;
+    }
+    #cis-totals-row .cis-total-value {
+        font-weight: 600;
+        color: #111827;
+    }
+</style>
+<div class="page-header">
+    <div>
+        <h1>{{ title }}</h1>
+        <div class="subtitle">Advice of Allotment — Received Entry</div>
+    </div>
+    <a href="{% url 'ada_received_list' %}" class="btn btn-outline">← Back</a>
+</div>
+
+<form method="post" autocomplete="off">
+    {% csrf_token %}
+
+    <div class="form-section">
+    <div class="form-section-header"><div class="dot"></div> ADA Details</div>
+    <div class="form-section-body">
+        <div class="form-row cols-1">
+            <div class="form-group" style="max-width: 260px; margin-bottom: 1rem;">
+                <label>{{ form.fund.label }} <span class="req">*</span></label>
+                {{ form.fund }}
+                {{ form.fund.errors }}
+            </div>
+        </div>
+        <div class="form-row cols-3">
+            <div class="form-group">    
+                <label>{{ form.ada_number.label }}</label>
+                {{ form.ada_number }}
+                {{ form.ada_number.errors }}
+            </div>
+                <div class="form-group">
+                    <label>{{ form.ada_date.label }}</label>
+                    {{ form.ada_date }}
+                    {{ form.ada_date.errors }}
+                </div>
+                <div class="form-group">
+                    <label>{{ form.ada_amount.label }} <span style="font-weight:400; color:#9ca3af; font-size:0.8rem;"></span></label>
+                        {{ form.ada_amount }}
+                        {{ form.ada_amount.errors }}
+                    </div>
+                </div>
+                <div class="form-row cols-2">
+                    <div class="form-group">
+                        <label>{{ form.account_number.label }}</label>
+                        {{ form.account_number }}
+                        {{ form.account_number.errors }}
+                    </div>
+                    <div class="form-group">
+                        <label>Due and Demand</label>
+                        {{ form.hca_brab }}
+                        {{ form.hca_brab.errors }}
+                    </div>
+                </div>
+        </div>
+    </div>
+
+   <div class="form-section search-component-wrapper">
+    <div class="form-section-header"><div class="dot"></div> ADA Reference</div>
+    <div class="form-section-body">
+        <div class="form-row cols-1">
+            <div class="asa-reference-row">
+                    <div class="asa-search-col">
+    <div id="asa-accounts-container">
+        <div class="form-group asa-search-block" 
+             id="search-component-container-0" 
+             style="position: relative; margin-bottom: 14px;"
+             data-index="0"
+             data-initial-value="{% if form.instance.advice %}{{ form.instance.advice.advice_number }}{% elif form.ada_no.value %}{{ form.ada_no.value|default:'' }}{% endif %}"
+             data-initial-advice-id="{{ form.instance.advice_id|default:'' }}"
+             data-ada-id="{{ form.instance.pk|default:'' }}">
+            
+            <label style="font-weight: 500; margin-bottom: 6px; color: #374151;">ASA NO. <span class="req">*</span></label>
+
+            <div class="custom-search-wrapper">
+                <input
+                    type="text"
+                    class="custom-search-input asa-search-input"
+                    placeholder="Type to search ASA No..."
+                    autocomplete="off"
+                />
+                <span class="custom-search-icon">🔍</span>
+            </div>
+
+            <input type="hidden" name="ada_no" class="ada-no-hidden" value="{{ form.instance.ada_no|default:'' }}">
+            <input type="hidden" name="advice" class="advice-hidden" value="{{ form.instance.advice_id|default:'' }}">
+
+            <ul class="custom-dropdown asa-dropdown"></ul>
+
+            {% if form.ada_no.errors %}
+                <div class="errorlist" style="color: #dc2626; font-size: 0.85rem; margin-top: 4px;">
+                    {{ form.ada_no.errors }}
+                </div>
+            {% endif %}
+            {% if form.advice.errors %}
+                <div class="errorlist" style="color: #dc2626; font-size: 0.85rem; margin-top: 4px;">
+                    {{ form.advice.errors }}
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <button type="button" id="add-account-btn" class="btn btn-outline" style="margin-top: 4px;">
+        + Add Asa No.
+    </button>
+</div>
+
+
+
+                    <div class="asa-date-col">
+                        <div class="form-group">
+                            <label for="asa-received-date" style="font-weight: 500; margin-bottom: 6px; color: #374151; display: block;">ASA Received Date</label>
+                               <input
+                                type="date"
+                                id="asa-received-date"
+                                name="asa_received_date"
+                                value="{{ form.instance.advice.asa_received_date|date:'Y-m-d'|default:'' }}"
+                            />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CIS Breakdown: appears directly below ADA Reference, populated whenever an ASA is selected -->
+    <div class="form-section" id="cis-breakdown-section" style="display:none;">
+        <div class="form-section-header"><div class="dot"></div> CIS Breakdown</div>
+        <div class="form-section-body">
+            <table>
+                <thead>
+                    <tr>
+                        <th>CIS No.</th>
+                        <th>Description</th>
+                        <th style="text-align:right;">CIS Amount</th>
+                        <th style="text-align:right; width: 160px;">Amount to Apply</th>
+                    </tr>
+                </thead>
+                <tbody id="cis-tbody"></tbody>
+            </table>
+            <div id="cis-empty-msg" style="display:none;">
+                No CIS records found under this ASA.
+            </div>
+            <div id="cis-totals-row" style="display:none;">
+                <span class="cis-total-label">Total Applied:</span>
+                <span class="cis-total-value" id="cis-total-value">₱ 0.00</span>
+            </div>
+            <!-- Serialized [{cis_id, amount}] payload built on submit -->
+            <input type="hidden" name="cis_amounts_json" id="cis-amounts-json" value="">
+        </div>
+    </div>
+
+    <div style="display: flex; gap: 1rem; justify-content: flex-end; margin-top: 2rem; border-top: 1px solid #f3f4f6; padding-top: 1.5rem;">
+        <a href="{% url 'ada_received_list' %}" class="btn btn-outline">Cancel</a>
+        <button type="submit" class="btn btn-primary">💾 {{ action }} Record</button>
+    </div>
+</form>
+
+<script>
+(function () {
+    const accountsContainer = document.getElementById('asa-accounts-container');
+    const addAccountBtn     = document.getElementById('add-account-btn');
+
+    const cisSection     = document.getElementById('cis-breakdown-section');
+    const cisTbody       = document.getElementById('cis-tbody');
+    const cisEmptyMsg    = document.getElementById('cis-empty-msg');
+    const cisTotalsRow   = document.getElementById('cis-totals-row');
+    const cisTotalValue  = document.getElementById('cis-total-value');
+    const cisAmountsJson = document.getElementById('cis-amounts-json');
+
+    const adaAmountInput = document.getElementById('id_ada_amount') || document.querySelector('[name="ada_amount"]');
+    if (adaAmountInput) {
+        adaAmountInput.type = 'text';
+        adaAmountInput.setAttribute('inputmode', 'decimal');
+        adaAmountInput.readOnly = true;
+        adaAmountInput.setAttribute('tabindex', '-1');
+        adaAmountInput.style.backgroundColor = '#f3f4f6';
+        adaAmountInput.style.cursor = 'not-allowed';
+        adaAmountInput.value = adaAmountInput.value ? formatNumberLive(adaAmountInput.value) : '0.00';
+    }
+
+    let searchTimer;
+    let blockCounter = 0;
+
+    // Holds fetched CIS results per ASA block, keyed by block index.
+    // e.g. { 0: [...cis rows for 243LFPs], 1: [...cis rows for 040LFPs] }
+    const cisDataStore = {};
+    // Preserves any amount the user already typed for a given cis_id,
+    // so re-rendering the merged table doesn't wipe their input.
+    const enteredAmounts = {};
+
+    function formatNumberLive(value) {
+        let cleaned = String(value || '').replace(/[^\d.]/g, '');
+        const firstDot = cleaned.indexOf('.');
+        if (firstDot !== -1) {
+            cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, '');
+        }
+        const parts = cleaned.split('.');
+        let intPart = parts[0].replace(/^0+(?=\d)/, '');
+        const decPart = parts.length > 1 ? '.' + parts[1].slice(0, 2) : (cleaned.endsWith('.') ? '.' : '');
+        intPart = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        return intPart + decPart;
+    }
+
+    function parseCurrency(str) {
+        const n = parseFloat(String(str || '').replace(/,/g, ''));
+        return isNaN(n) ? 0 : n;
+    }
+
+    function formatCurrency(n) {
+        return n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function validateCisRow(inp) {
+        const errorEl = inp.parentElement.querySelector('.cis-amount-error');
+        const max = parseFloat(inp.getAttribute('data-max')) || 0;
+        const val = parseCurrency(inp.value);
+        if (val > max) {
+            inp.classList.add('over-limit');
+            if (errorEl) {
+                errorEl.textContent = `Exceeds CIS amount (₱ ${formatCurrency(max)})`;
+                errorEl.classList.add('show');
+            }
+            return false;
+        } else {
+            inp.classList.remove('over-limit');
+            if (errorEl) errorEl.classList.remove('show');
+            return true;
+        }
+    }
+
+    function updateCisTotal() {
+        const rows = document.querySelectorAll('.cis-amount-input');
+        let total = 0;
+        let anyFilled = false;
+        rows.forEach(inp => {
+            const v = parseCurrency(inp.value);
+            if (v > 0) { total += v; anyFilled = true; }
+        });
+        if (anyFilled) {
+            cisTotalsRow.style.display = 'flex';
+            cisTotalValue.textContent = '₱ ' + formatCurrency(total);
+        } else {
+            cisTotalsRow.style.display = 'none';
+        }
+        if (adaAmountInput) adaAmountInput.value = formatCurrency(total);
+    }
+
+    // Rebuilds the CIS Breakdown table from every block's stored results,
+    // in block order, so ASAs added later appear below earlier ones.
+    function renderCisTable() {
+        // Save whatever's currently typed before we wipe the DOM
+        document.querySelectorAll('.cis-amount-input').forEach(inp => {
+            const cisId = inp.getAttribute('data-cis-id');
+            const v = parseCurrency(inp.value);
+            if (v > 0) enteredAmounts[cisId] = inp.value;
+        });
+
+        cisTbody.innerHTML = '';
+        const indices = Object.keys(cisDataStore).map(Number).sort((a, b) => a - b);
+        let anyRows = false;
+
+        indices.forEach(idx => {
+            const group = cisDataStore[idx];
+            if (!group) return;
+            const results = group.results || [];
+            if (!results.length) return;
+
+            anyRows = true;
+
+            // Group header row — separates this ASA's CIS rows from the next
+            const headerTr = document.createElement('tr');
+            headerTr.innerHTML = `
+                <td colspan="4" style="background:#f3f4f6; font-weight:600; color:#374151; padding:8px 6px;">
+                    ${group.label}
+                </td>
+            `;
+            cisTbody.appendChild(headerTr);
+
+            results.forEach(item => {
+                anyRows = true;
+                const tr = document.createElement('tr');
+                const preserved = enteredAmounts[item.id];
+                const appliedValue = preserved
+                    ? formatNumberLive(preserved)
+                    : (item.applied ? formatNumberLive(item.applied) : '');
+                tr.innerHTML = `
+                    <td>${item.cis_number}</td>
+                    <td style="color:#6b7280;">${item.description || ''}</td>
+                    <td style="text-align:right;">₱ ${Number(item.amount).toLocaleString(undefined, {minimumFractionDigits: 2})}</td>
+                    <td>
+                        <div class="cis-amount-cell">
+                            <input type="text" inputmode="decimal"
+                                   class="cis-amount-input"
+                                   data-cis-id="${item.id}"
+                                   data-max="${item.amount}"
+                                   value="${appliedValue}"
+                                   placeholder="0.00" />
+                            <span class="cis-amount-error"></span>
+                        </div>
+                    </td>
+                `;
+                cisTbody.appendChild(tr);
+            });
+        });
+
+        if (!anyRows) {
+            cisSection.style.display = 'block';
+            cisEmptyMsg.style.display = 'block';
+            cisTotalsRow.style.display = 'none';
+            if (adaAmountInput) adaAmountInput.value = '0.00';
+            return;
+        }
+
+        cisEmptyMsg.style.display = 'none';
+        cisTbody.querySelectorAll('.cis-amount-input').forEach(inp => {
+            inp.addEventListener('input', () => {
+                const cursorFromEnd = inp.value.length - inp.selectionStart;
+                inp.value = formatNumberLive(inp.value);
+                const pos = Math.max(0, inp.value.length - cursorFromEnd);
+                inp.setSelectionRange(pos, pos);
+                validateCisRow(inp);
+                updateCisTotal();
+            });
+            inp.addEventListener('blur', () => validateCisRow(inp));
+            validateCisRow(inp);
+        });
+
+        cisSection.style.display = 'block';
+        updateCisTotal();
+    }
+
+    // Fetches CIS rows for ONE block's selected advice and stores them,
+    // then re-renders the merged table.
+   function loadCisForBlock(blockIndex, adviceId, currentAdaId, adviceNumberLabel) {
+    if (!adviceId) {
+        delete cisDataStore[blockIndex];
+        renderCisTable();
+        return;
+    }
+    const adaIdParam = currentAdaId ? `&ada_id=${encodeURIComponent(currentAdaId)}` : '';
+    fetch(`{% url 'cis_by_advice' %}?advice_id=${encodeURIComponent(adviceId)}${adaIdParam}`)
+        .then(r => r.json())
+        .then(data => {
+            cisDataStore[blockIndex] = {
+                label: adviceNumberLabel || '',
+                results: data.results || []
+            };
+            renderCisTable();
+        })
+        .catch(err => console.error("Error fetching CIS list:", err));
+}
+
+    function wireSearchBlock(block) {
+        const input       = block.querySelector('.asa-search-input');
+        const dropdown     = block.querySelector('.asa-dropdown');
+        const hidden       = block.querySelector('.ada-no-hidden');
+        const hiddenAdvice = block.querySelector('.advice-hidden');
+        const blockIndex   = parseInt(block.getAttribute('data-index'));
+        const currentAdaId = block.getAttribute('data-ada-id') || '';
+
+        const initialValue = block.getAttribute('data-initial-value') || '';
+        if (initialValue) input.value = initialValue;
+        const initialAdviceId = block.getAttribute('data-initial-advice-id') || '';
+       if (initialAdviceId) {
+            hiddenAdvice.value = initialAdviceId;
+            loadCisForBlock(blockIndex, initialAdviceId, currentAdaId, initialValue);
+        }
+
+        input.addEventListener('input', function () {
+            clearTimeout(searchTimer);
+            const q = this.value.trim();
+            if (!q) {
+                dropdown.style.display = 'none';
+                hidden.value = '';
+                hiddenAdvice.value = '';
+                loadCisForBlock(blockIndex, null);
+                return;
+            }
+            searchTimer = setTimeout(() => {
+                fetch(`{% url 'asa_search' %}?q=${encodeURIComponent(q)}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        dropdown.innerHTML = '';
+                        if (!data.results || !data.results.length) {
+                            dropdown.innerHTML = '<li style="padding: 14px 16px; color: #9ca3af; font-size: 0.9rem; text-align: center;">No results found</li>';
+                        } else {
+                            data.results.forEach(item => {
+                                const li = document.createElement('li');
+                                li.style.cssText = 'padding: 12px 16px; cursor: pointer; border-bottom: 1px solid #f3f4f6;';
+                                li.innerHTML = `
+                                    <div style="font-weight: 600; font-size: 0.9rem; color: #111827;">${item.advice_number}</div>
+                                    <div style="font-size: 0.8rem; color: #6b7280; margin-top: 2px;">${item.description || 'No description'}</div>
+                                    <div style="font-size: 0.8rem; color: #059669; font-weight: 600; margin-top: 4px;">₱ ${Number(item.total_amount).toLocaleString(undefined, {minimumFractionDigits: 2})}</div>
+                                `;
+                                li.addEventListener('mouseenter', () => li.style.background = '#f3f4f6');
+                                li.addEventListener('mouseleave', () => li.style.background = '');
+                                li.addEventListener('mousedown', (e) => {
+                                    e.preventDefault();
+                                    input.value       = item.advice_number;
+                                    hidden.value       = item.advice_number;
+                                    hiddenAdvice.value = item.pk;
+                                    loadCisForBlock(blockIndex, item.pk, currentAdaId, item.advice_number);
+                                    dropdown.style.display = 'none';
+                                });
+                                dropdown.appendChild(li);
+                            });
+                        }
+                        dropdown.style.display = 'block';
+                    })
+                    .catch(err => console.error("Error fetching data:", err));
+            }, 200);
+        });
+
+        input.addEventListener('focus', () => {
+            if (input.value.trim() && dropdown.children.length > 0) dropdown.style.display = 'block';
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!block.contains(e.target)) dropdown.style.display = 'none';
+        });
+    }
+
+    document.querySelectorAll('.asa-search-block').forEach(block => {
+        blockCounter = Math.max(blockCounter, parseInt(block.getAttribute('data-index')) + 1);
+        wireSearchBlock(block);
+    });
+
+    addAccountBtn.addEventListener('click', () => {
+        const newBlock = document.createElement('div');
+        newBlock.className = 'form-group asa-search-block';
+        newBlock.style.cssText = 'position: relative; margin-bottom: 14px;';
+        newBlock.setAttribute('data-index', blockCounter);
+        newBlock.innerHTML = `
+            <label style="font-weight: 500; margin-bottom: 6px; color: #374151;">ASA NO.</label>
+            <div class="custom-search-wrapper">
+                <input type="text" class="custom-search-input asa-search-input" placeholder="Type to search ASA No..." autocomplete="off" />
+                <span class="custom-search-icon">🔍</span>
+            </div>
+            <input type="hidden" name="ada_no" class="ada-no-hidden" value="">
+            <input type="hidden" name="advice" class="advice-hidden" value="">
+            <ul class="custom-dropdown asa-dropdown"></ul>
+        `;
+        accountsContainer.appendChild(newBlock);
+        wireSearchBlock(newBlock);
+        blockCounter++;
+    });
+
+    document.querySelector('form').addEventListener('submit', (e) => {
+        if (adaAmountInput) adaAmountInput.value = parseCurrency(adaAmountInput.value);
+        const rows = document.querySelectorAll('.cis-amount-input');
+        const payload = [];
+        rows.forEach(inp => {
+            const raw = parseCurrency(inp.value);
+            if (raw > 0) payload.push({ cis_id: inp.getAttribute('data-cis-id'), amount: raw });
+        });
+        cisAmountsJson.value = JSON.stringify(payload);
+    });
+})();
+</script>
+{% endblock %}

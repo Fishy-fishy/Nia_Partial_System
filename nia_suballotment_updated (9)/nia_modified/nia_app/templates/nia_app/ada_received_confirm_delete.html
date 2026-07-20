@@ -1,0 +1,22 @@
+{% extends 'nia_app/base.html' %}
+{% block title %}Delete ADA Received — NIA{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Delete ADA Received</h1>
+        <div class="subtitle">This action cannot be undone.</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header" style="background:#dc2626;">⚠ Confirm Deletion</div>
+    <div class="card-body" style="text-align:center;padding:2.5rem;">
+        <p style="font-size:1rem;margin-bottom:1.5rem;">Are you sure you want to delete ADA record <strong>{{ record.ada_no }}</strong>?</p>
+        <form method="post" style="display:inline-flex;gap:1rem;">
+            {% csrf_token %}
+            <a href="{% url 'ada_received_list' %}" class="btn btn-outline">Cancel</a>
+            <button type="submit" class="btn btn-danger">🗑 Yes, Delete</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

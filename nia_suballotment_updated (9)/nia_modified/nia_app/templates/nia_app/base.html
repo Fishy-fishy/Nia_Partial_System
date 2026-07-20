@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}NIA Sub-Allotment System{% endblock %}</title>
+    <style>
+   @import url('https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@300;400;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+:root {
+    --navy:#0a1628; --navy-mid:#112240; --blue:#1d4ed8; --blue-light:#3b82f6;
+    --gold:#d4a017; --gold-light:#f5c842; --cream:#faf7f0; --cream-dark:#f0ebe0;
+    --text:#1a1a2e; --text-muted:#4a5568; --border:#d1c9b8;
+    --success:#16a34a; --danger:#dc2626; --white:#ffffff;
+    --shadow:0 4px 24px rgba(10,22,40,0.10);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'IBM Plex Sans',sans-serif;background:var(--cream);color:var(--text);min-height:100vh;}
+nav{background:var(--navy);padding:0 2rem;display:flex;align-items:center;gap:1.5rem;height:60px;border-bottom:3px solid var(--gold);}
+nav .brand{font-family:'Source Serif 4',serif;font-size:1.1rem;font-weight:700;color:var(--white);text-decoration:none;display:flex;align-items:center;gap:.6rem;}
+nav .brand span{color:var(--gold);}
+nav a.nav-link{color:rgba(255,255,255,.7);text-decoration:none;font-size:.85rem;font-weight:500;letter-spacing:.05em;padding:.3rem .8rem;border-radius:4px;transition:all .2s;}
+nav a.nav-link:hover{color:var(--white);background:rgba(255,255,255,.1);}
+nav .nav-right{margin-left:auto;}
+.nav-dropdown{position:relative;display:inline-flex;align-items:center;}
+.nav-dropdown-toggle{color:rgba(255,255,255,.7);font-size:.85rem;font-weight:500;letter-spacing:.05em;padding:.3rem .8rem;border-radius:4px;transition:all .2s;cursor:pointer;display:flex;align-items:center;gap:.35rem;background:none;border:none;font-family:inherit;}
+.nav-dropdown-toggle:hover,.nav-dropdown.open .nav-dropdown-toggle{color:var(--white);background:rgba(255,255,255,.1);}
+.nav-dropdown-toggle .arrow{font-size:.6rem;transition:transform .2s;}
+.nav-dropdown.open .nav-dropdown-toggle .arrow{transform:rotate(180deg);}
+.nav-dropdown-menu{display:none;position:absolute;top:calc(100% + 8px);left:0;background:#ffffff;border-radius:8px;box-shadow:0 8px 32px rgba(10,22,40,.18);border:1px solid #d1c9b8;min-width:160px;z-index:9999;overflow:visible;}
+.nav-dropdown.open .nav-dropdown-menu{display:block;}
+.nav-dropdown-menu > a{display:block;padding:.65rem 1.1rem;font-size:.85rem;font-weight:500;color:#1a1a2e;text-decoration:none;transition:background .15s;}
+.nav-dropdown-menu > a:hover{background:#f0ebe0;color:#0a1628;}
+.container{max-width:1100px;margin:0 auto;padding:2rem 1.5rem;}
+.messages{margin-bottom:1.5rem;}
+.message{padding:.85rem 1.2rem;border-radius:6px;margin-bottom:.5rem;font-size:.9rem;font-weight:500;}
+.message.success{background:#dcfce7;color:#15803d;border-left:4px solid var(--success);}
+.message.error{background:#fee2e2;color:#b91c1c;border-left:4px solid var(--danger);}
+.btn{display:inline-flex;align-items:center;gap:.4rem;padding:.6rem 1.3rem;border-radius:6px;font-size:.875rem;font-weight:600;font-family:'IBM Plex Sans',sans-serif;cursor:pointer;text-decoration:none;border:none;transition:all .2s;}
+.btn-primary{background:var(--blue);color:white;} .btn-primary:hover{background:#1e40af;}
+.btn-gold{background:var(--gold);color:var(--navy);} .btn-gold:hover{background:var(--gold-light);}
+.btn-outline{background:transparent;color:var(--blue);border:2px solid var(--blue);} .btn-outline:hover{background:var(--blue);color:white;}
+.btn-danger{background:var(--danger);color:white;} .btn-danger:hover{background:#b91c1c;}
+.btn-sm{padding:.4rem .9rem;font-size:.8rem;}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:2rem;padding-bottom:1.2rem;border-bottom:2px solid var(--border);}
+.page-header h1{font-family:'Source Serif 4',serif;font-size:1.8rem;font-weight:700;color:var(--navy);}
+.page-header .subtitle{font-size:.85rem;color:var(--text-muted);margin-top:.2rem;}
+.card{background:var(--white);border-radius:10px;border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden;}
+.card-header{background:var(--navy);color:white;padding:1rem 1.5rem;font-family:'Source Serif 4',serif;font-size:1rem;font-weight:600;display:flex;align-items:center;gap:.5rem;}
+.card-header .accent{color:var(--gold);}
+.card-body{padding:1.5rem;}
+.form-section{background:var(--white);border-radius:10px;border:1px solid var(--border);margin-bottom:1.5rem;overflow:hidden;box-shadow:var(--shadow);}
+.form-section-header{background:var(--navy-mid);color:white;padding:.8rem 1.4rem;font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;gap:.5rem;}
+.form-section-header .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);}
+.form-section-body{padding:1.4rem;}
+.form-row{display:grid;gap:1rem;margin-bottom:1rem;}
+.form-row.cols-2{grid-template-columns:1fr 1fr;}
+.form-row.cols-3{grid-template-columns:1fr 1fr 1fr;}
+.form-group{display:flex;flex-direction:column;gap:.35rem;}
+.form-group label{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);}
+.form-group label .req{color:var(--danger);margin-left:2px;}
+.form-input{padding:.6rem .85rem;border:1.5px solid var(--border);border-radius:6px;font-size:.9rem;font-family:'IBM Plex Sans',sans-serif;color:var(--text);background:var(--cream);transition:border-color .2s,box-shadow .2s;width:100%;}
+.form-input:focus{outline:none;border-color:var(--blue-light);box-shadow:0 0 0 3px rgba(59,130,246,.15);background:var(--white);}
+.errorlist{list-style:none;color:var(--danger);font-size:.78rem;margin-top:.2rem;}
+.province-block{border:1.5px solid var(--border);border-radius:8px;margin-bottom:1rem;overflow:hidden;background:var(--cream);}
+.province-header{background:#e8f0fe;padding:.7rem 1rem;display:flex;align-items:center;gap:.7rem;border-bottom:1px solid var(--border);}
+.province-header input[type=text]{flex:1;font-weight:600;font-size:.95rem;border:none;background:transparent;color:var(--navy);font-family:'IBM Plex Sans',sans-serif;}
+.province-header input[type=text]:focus{outline:2px solid var(--blue-light);border-radius:4px;}
+.province-total-wrap{display:flex;align-items:center;gap:.4rem;background:var(--white);border:1.5px solid var(--border);border-radius:6px;padding:.3rem .7rem;}
+.province-total-wrap span{font-size:.75rem;font-weight:700;color:var(--text-muted);}
+.province-total-wrap input{width:120px;border:none;background:transparent;font-family:'IBM Plex Mono',monospace;font-size:.9rem;font-weight:600;color:var(--navy);text-align:right;}
+.province-total-wrap input:focus{outline:none;}
+.cis-list{padding:.8rem 1rem;}
+.cis-row{display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem;}
+.cis-row input.cis-name{flex:1;padding:.45rem .7rem;border:1.5px solid var(--border);border-radius:5px;font-size:.875rem;font-family:'IBM Plex Sans',sans-serif;background:var(--white);}
+.cis-row input.cis-amount{width:140px;padding:.45rem .7rem;border:1.5px solid var(--border);border-radius:5px;font-size:.875rem;font-family:'IBM Plex Mono',monospace;text-align:right;background:var(--white);}
+.cis-row input:focus{outline:none;border-color:var(--blue-light);box-shadow:0 0 2px rgba(59,130,246,.12);}
+.btn-remove{background:none;border:none;color:var(--danger);cursor:pointer;font-size:1rem;padding:.2rem;border-radius:4px;opacity:.6;transition:opacity .2s;}
+.btn-remove:hover{opacity:1;}
+.cis-actions{display:flex;gap:.5rem;padding:0 1rem .8rem;}
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:.875rem;}
+thead tr{background:var(--navy);color:white;}
+thead th{padding:.8rem 1rem;text-align:left;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;font-weight:600;}
+tbody tr{border-bottom:1px solid var(--cream-dark);}
+tbody tr:last-child{border-bottom:none;}
+tbody tr:hover{background:#f0f4ff;}
+tbody td{padding:.85rem 1rem;color:var(--text);}
+.badge{display:inline-block;padding:.2rem .6rem;border-radius:20px;font-size:.72rem;font-weight:700;letter-spacing:.05em;}
+.badge-region{background:#dbeafe;color:#1e40af;}
+.badge-amount{background:#fef3c7;color:#92400e;font-family:'IBM Plex Mono',monospace;}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem;}
+.detail-field{display:flex;flex-direction:column;gap:.2rem;}
+.detail-field .label{font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--text-muted);}
+.detail-field .value{font-size:.95rem;color:var(--text);font-weight:500;}
+.amount-display{font-family:'IBM Plex Mono',monospace;font-size:1.4rem;font-weight:600;color:var(--navy);}
+.province-detail-block{border:1px solid var(--border);border-radius:8px;margin-bottom:1rem;overflow:hidden;}
+.province-detail-header{background:var(--navy-mid);color:white;padding:.6rem 1rem;display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:.9rem;}
+.province-detail-header .prov-total{font-family:'IBM Plex Mono',monospace;color:var(--gold-light);}
+.cis-table{width:100%;}
+.cis-table td{padding:.5rem 1rem;border-bottom:1px solid var(--cream-dark);}
+.cis-table tr:last-child td{border-bottom:none;}
+.cis-table .cis-amt{font-family:'IBM Plex Mono',monospace;text-align:right;font-weight:500;}
+@media(max-width:768px){
+    .form-row.cols-2,.form-row.cols-3{grid-template-columns:1fr;}
+    .detail-grid{grid-template-columns:1fr;}
+    nav{padding:0 1rem;}
+    .container{padding:1.2rem 1rem;}
+}
+
+/* ── Level 1: Fund dropdown menu ── */
+.nav-dropdown-menu .submenu-item {
+    position: relative;
+}
+.nav-dropdown-menu .submenu-item > a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: .65rem 1.1rem;
+    font-size: .85rem;
+    font-weight: 500;
+    color: #1a1a2e;
+    text-decoration: none;
+    transition: background .15s;
+    white-space: nowrap;
+}
+.nav-dropdown-menu .submenu-item > a:hover {
+    background: #f0ebe0;
+    color: #0a1628;
+}
+
+/* ── Level 2: Year submenu (click to open, not hover) ── */
+.nav-dropdown-menu .submenu {
+    display: none;
+    position: absolute;
+    left: 100%;
+    top: 0;
+    min-width: 130px;
+    background: #ffffff;
+    border: 1px solid #d1c9b8;
+    border-radius: 8px;
+    box-shadow: 0 8px 32px rgba(10,22,40,.18);
+    z-index: 10000;
+    overflow: visible;
+}
+.nav-dropdown-menu .submenu-item.open > .submenu {
+    display: block;
+}
+
+/* ── Level 3: Month sub-submenu (click to open, not hover) ── */
+.nav-dropdown-menu .submenu .month-item {
+    position: relative;
+}
+.nav-dropdown-menu .submenu .month-item > a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: .65rem 1.1rem;
+    font-size: .85rem;
+    font-weight: 500;
+    color: #1a1a2e;
+    text-decoration: none;
+    transition: background .15s;
+    white-space: nowrap;
+}
+.nav-dropdown-menu .submenu .month-item > a:hover {
+    background: #f0ebe0;
+    color: #0a1628;
+}
+.nav-dropdown-menu .submenu .month-item > .month-submenu {
+    display: none;
+    position: absolute;
+    left: 100%;
+    top: 0;
+    min-width: 140px;
+    max-height: 320px;
+    overflow-y: auto;
+    background: #ffffff;
+    border: 1px solid #d1c9b8;
+    border-radius: 8px;
+    box-shadow: 0 8px 32px rgba(10,22,40,.18);
+    z-index: 10001;
+}
+.nav-dropdown-menu .submenu .month-item.open > .month-submenu {
+    display: block;
+}
+.nav-dropdown-menu .submenu .month-submenu a {
+    display: block;
+    padding: .55rem 1.1rem;
+    font-size: .82rem;
+    font-weight: 500;
+    color: #1a1a2e;
+    text-decoration: none;
+    transition: background .15s;
+    white-space: nowrap;
+}
+.nav-dropdown-menu .submenu .month-submenu a:hover {
+    background: #f0ebe0;
+    color: #0a1628;
+}
+.no-record {
+    display: block;
+    padding: .65rem 1.1rem;
+    color: #4a5568;
+    font-size: .78rem;
+}
+
+/* ── GAA/SARO year branch (Status of Funds dropdown ONLY) ── */
+.nav-dropdown-menu .submenu .gaa-divider {
+    border-top: 1px solid #e5ddc8;
+    margin: 4px 0;
+}
+.nav-dropdown-menu .submenu .gaa-label {
+    padding: .5rem 1.1rem .3rem;
+    font-size: .68rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: #8a8270;
+}
+.nav-dropdown-menu .submenu .gaa-item > a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: .55rem 1.1rem;
+    font-size: .82rem;
+    font-weight: 500;
+    color: #1a1a2e;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.nav-dropdown-menu .submenu .gaa-item > a:hover {
+    background: #f0ebe0;
+    color: #0a1628;
+}
+    </style>
+</head>
+<body>
+<nav>
+    <a href="{% url 'dashboard' %}" class="brand">🌾 NIA <span>FMS</span></a>
+
+    <div class="nav-dropdown" id="adviceDropdown">
+        <button class="nav-dropdown-toggle" onclick="toggleNav('adviceDropdown')">
+            {% block nav_label_1 %}Advice of Sub-Allotment Received{% endblock %}<span class="arrow">▼</span>
+        </button>
+        <div class="nav-dropdown-menu">
+
+            <!-- 501 COB -->
+            <div class="submenu-item">
+                <a href="{% url nav1_target|default:'index' %}?fund=COB" onclick="return toggleFundSubmenu(event, this)">501 COB <span>›</span></a>
+                <div class="submenu">
+                    {% for year in cob_years %}
+                    <div class="month-item">
+                        <a href="{% url nav1_target|default:'index' %}?fund=COB&year={{ year }}" onclick="return toggleYearSubmenu(event, this)">{{ year }} <span>›</span></a>
+                        <div class="month-submenu">
+                            <a href="{% url nav1_target|default:'index' %}?fund=COB&year={{ year }}&month=01">January</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=COB&year={{ year }}&month=02">February</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=COB&year={{ year }}&month=03">March</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=COB&year={{ year }}&month=04">April</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=COB&year={{ year }}&month=05">May</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=COB&year={{ year }}&month=06">June</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=COB&year={{ year }}&month=07">July</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=COB&year={{ year }}&month=08">August</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=COB&year={{ year }}&month=09">September</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=COB&year={{ year }}&month=10">October</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=COB&year={{ year }}&month=11">November</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=COB&year={{ year }}&month=12">December</a>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <span class="no-record">No records</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 501 LFPs -->
+            <div class="submenu-item">
+                <a href="{% url nav1_target|default:'index' %}?fund=LFPs" onclick="return toggleFundSubmenu(event, this)">501 LFPs <span>›</span></a>
+                <div class="submenu">
+                    {% for year in lfps_years %}
+                    <div class="month-item">
+                        <a href="{% url nav1_target|default:'index' %}?fund=LFPs&year={{ year }}" onclick="return toggleYearSubmenu(event, this)">{{ year }} <span>›</span></a>
+                        <div class="month-submenu">
+                            <a href="{% url nav1_target|default:'index' %}?fund=LFPs&year={{ year }}&month=01">January</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=LFPs&year={{ year }}&month=02">February</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=LFPs&year={{ year }}&month=03">March</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=LFPs&year={{ year }}&month=04">April</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=LFPs&year={{ year }}&month=05">May</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=LFPs&year={{ year }}&month=06">June</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=LFPs&year={{ year }}&month=07">July</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=LFPs&year={{ year }}&month=08">August</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=LFPs&year={{ year }}&month=09">September</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=LFPs&year={{ year }}&month=10">October</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=LFPs&year={{ year }}&month=11">November</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=LFPs&year={{ year }}&month=12">December</a>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <span class="no-record">No records</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 501 CARP -->
+            <div class="submenu-item">
+                <a href="{% url nav1_target|default:'index' %}?fund=CARP" onclick="return toggleFundSubmenu(event, this)">501 CARP <span>›</span></a>
+                <div class="submenu">
+                    {% for year in carp_years %}
+                    <div class="month-item">
+                        <a href="{% url nav1_target|default:'index' %}?fund=CARP&year={{ year }}" onclick="return toggleYearSubmenu(event, this)">{{ year }} <span>›</span></a>
+                        <div class="month-submenu">
+                            <a href="{% url nav1_target|default:'index' %}?fund=CARP&year={{ year }}&month=01">January</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=CARP&year={{ year }}&month=02">February</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=CARP&year={{ year }}&month=03">March</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=CARP&year={{ year }}&month=04">April</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=CARP&year={{ year }}&month=05">May</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=CARP&year={{ year }}&month=06">June</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=CARP&year={{ year }}&month=07">July</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=CARP&year={{ year }}&month=08">August</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=CARP&year={{ year }}&month=09">September</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=CARP&year={{ year }}&month=10">October</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=CARP&year={{ year }}&month=11">November</a>
+                            <a href="{% url nav1_target|default:'index' %}?fund=CARP&year={{ year }}&month=12">December</a>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <span class="no-record">No records</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="nav-dropdown" id="fundsDropdown">
+        <button class="nav-dropdown-toggle" onclick="toggleNav('fundsDropdown')">
+            {% block nav_label_2 %}Status of Funds{% endblock %} <span class="arrow">▼</span>
+        </button>
+        <div class="nav-dropdown-menu">
+
+            <!-- 501 COB -->
+<div class="submenu-item">
+    <a href="{% url 'allotment_list' %}?fund=COB&source={{ sof_source|default:'sub' }}" onclick="return toggleFundSubmenu(event, this)">501 COB <span>›</span></a>
+    <div class="submenu">
+        {% for gyear in cob_gaa_years %}
+        <div class="month-item">
+            <a href="{% url 'allotment_list' %}?fund=COB&gaa_year={{ gyear }}&source={{ sof_source|default:'sub' }}" onclick="return toggleYearSubmenu(event, this)">{{ gyear }} <span>›</span></a>
+            <div class="month-submenu">
+                <a href="{% url 'allotment_list' %}?fund=COB&gaa_year={{ gyear }}&month=01&source={{ sof_source|default:'sub' }}">January</a>
+                <a href="{% url 'allotment_list' %}?fund=COB&gaa_year={{ gyear }}&month=02&source={{ sof_source|default:'sub' }}">February</a>
+                <a href="{% url 'allotment_list' %}?fund=COB&gaa_year={{ gyear }}&month=03&source={{ sof_source|default:'sub' }}">March</a>
+                <a href="{% url 'allotment_list' %}?fund=COB&gaa_year={{ gyear }}&month=04&source={{ sof_source|default:'sub' }}">April</a>
+                <a href="{% url 'allotment_list' %}?fund=COB&gaa_year={{ gyear }}&month=05&source={{ sof_source|default:'sub' }}">May</a>
+                <a href="{% url 'allotment_list' %}?fund=COB&gaa_year={{ gyear }}&month=06&source={{ sof_source|default:'sub' }}">June</a>
+                <a href="{% url 'allotment_list' %}?fund=COB&gaa_year={{ gyear }}&month=07&source={{ sof_source|default:'sub' }}">July</a>
+                <a href="{% url 'allotment_list' %}?fund=COB&gaa_year={{ gyear }}&month=08&source={{ sof_source|default:'sub' }}">August</a>
+                <a href="{% url 'allotment_list' %}?fund=COB&gaa_year={{ gyear }}&month=09&source={{ sof_source|default:'sub' }}">September</a>
+                <a href="{% url 'allotment_list' %}?fund=COB&gaa_year={{ gyear }}&month=10&source={{ sof_source|default:'sub' }}">October</a>
+                <a href="{% url 'allotment_list' %}?fund=COB&gaa_year={{ gyear }}&month=11&source={{ sof_source|default:'sub' }}">November</a>
+                <a href="{% url 'allotment_list' %}?fund=COB&gaa_year={{ gyear }}&month=12&source={{ sof_source|default:'sub' }}">December</a>
+            </div>
+        </div>
+        {% empty %}
+        <span class="no-record">No records</span>
+        {% endfor %}
+    </div>
+</div>
+
+           <!-- 501 LFPs -->
+<div class="submenu-item">
+    <a href="{% url 'allotment_list' %}?fund=LFPs&source={{ sof_source|default:'sub' }}" onclick="return toggleFundSubmenu(event, this)">501 LFPs <span>›</span></a>
+    <div class="submenu">
+        {% for gyear in lfps_gaa_years %}
+        <div class="month-item">
+            <a href="{% url 'allotment_list' %}?fund=LFPs&gaa_year={{ gyear }}&source={{ sof_source|default:'sub' }}" onclick="return toggleYearSubmenu(event, this)">{{ gyear }} <span>›</span></a>
+            <div class="month-submenu">
+                <a href="{% url 'allotment_list' %}?fund=LFPs&gaa_year={{ gyear }}&month=01&source={{ sof_source|default:'sub' }}">January</a>
+                <a href="{% url 'allotment_list' %}?fund=LFPs&gaa_year={{ gyear }}&month=02&source={{ sof_source|default:'sub' }}">February</a>
+                <a href="{% url 'allotment_list' %}?fund=LFPs&gaa_year={{ gyear }}&month=03&source={{ sof_source|default:'sub' }}">March</a>
+                <a href="{% url 'allotment_list' %}?fund=LFPs&gaa_year={{ gyear }}&month=04&source={{ sof_source|default:'sub' }}">April</a>
+                <a href="{% url 'allotment_list' %}?fund=LFPs&gaa_year={{ gyear }}&month=05&source={{ sof_source|default:'sub' }}">May</a>
+                <a href="{% url 'allotment_list' %}?fund=LFPs&gaa_year={{ gyear }}&month=06&source={{ sof_source|default:'sub' }}">June</a>
+                <a href="{% url 'allotment_list' %}?fund=LFPs&gaa_year={{ gyear }}&month=07&source={{ sof_source|default:'sub' }}">July</a>
+                <a href="{% url 'allotment_list' %}?fund=LFPs&gaa_year={{ gyear }}&month=08&source={{ sof_source|default:'sub' }}">August</a>
+                <a href="{% url 'allotment_list' %}?fund=LFPs&gaa_year={{ gyear }}&month=09&source={{ sof_source|default:'sub' }}">September</a>
+                <a href="{% url 'allotment_list' %}?fund=LFPs&gaa_year={{ gyear }}&month=10&source={{ sof_source|default:'sub' }}">October</a>
+                <a href="{% url 'allotment_list' %}?fund=LFPs&gaa_year={{ gyear }}&month=11&source={{ sof_source|default:'sub' }}">November</a>
+                <a href="{% url 'allotment_list' %}?fund=LFPs&gaa_year={{ gyear }}&month=12&source={{ sof_source|default:'sub' }}">December</a>
+            </div>
+        </div>
+        {% empty %}
+        <span class="no-record">No records</span>
+        {% endfor %}
+    </div>
+</div>
+
+
+            <!-- 501 CARP -->
+<div class="submenu-item">
+    <a href="{% url 'allotment_list' %}?fund=CARP&source={{ sof_source|default:'sub' }}" onclick="return toggleFundSubmenu(event, this)">501 CARP <span>›</span></a>
+    <div class="submenu">
+        {% for gyear in carp_gaa_years %}
+        <div class="month-item">
+            <a href="{% url 'allotment_list' %}?fund=CARP&gaa_year={{ gyear }}&source={{ sof_source|default:'sub' }}" onclick="return toggleYearSubmenu(event, this)">{{ gyear }} <span>›</span></a>
+            <div class="month-submenu">
+                <a href="{% url 'allotment_list' %}?fund=CARP&gaa_year={{ gyear }}&month=01&source={{ sof_source|default:'sub' }}">January</a>
+                <a href="{% url 'allotment_list' %}?fund=CARP&gaa_year={{ gyear }}&month=02&source={{ sof_source|default:'sub' }}">February</a>
+                <a href="{% url 'allotment_list' %}?fund=CARP&gaa_year={{ gyear }}&month=03&source={{ sof_source|default:'sub' }}">March</a>
+                <a href="{% url 'allotment_list' %}?fund=CARP&gaa_year={{ gyear }}&month=04&source={{ sof_source|default:'sub' }}">April</a>
+                <a href="{% url 'allotment_list' %}?fund=CARP&gaa_year={{ gyear }}&month=05&source={{ sof_source|default:'sub' }}">May</a>
+                <a href="{% url 'allotment_list' %}?fund=CARP&gaa_year={{ gyear }}&month=06&source={{ sof_source|default:'sub' }}">June</a>
+                <a href="{% url 'allotment_list' %}?fund=CARP&gaa_year={{ gyear }}&month=07&source={{ sof_source|default:'sub' }}">July</a>
+                <a href="{% url 'allotment_list' %}?fund=CARP&gaa_year={{ gyear }}&month=08&source={{ sof_source|default:'sub' }}">August</a>
+                <a href="{% url 'allotment_list' %}?fund=CARP&gaa_year={{ gyear }}&month=09&source={{ sof_source|default:'sub' }}">September</a>
+                <a href="{% url 'allotment_list' %}?fund=CARP&gaa_year={{ gyear }}&month=10&source={{ sof_source|default:'sub' }}">October</a>
+                <a href="{% url 'allotment_list' %}?fund=CARP&gaa_year={{ gyear }}&month=11&source={{ sof_source|default:'sub' }}">November</a>
+                <a href="{% url 'allotment_list' %}?fund=CARP&gaa_year={{ gyear }}&month=12&source={{ sof_source|default:'sub' }}">December</a>
+            </div>
+        </div>
+        {% empty %}
+        <span class="no-record">No records</span>
+        {% endfor %}
+    </div>
+</div>
+        </div>
+    </div>
+
+    {% if sof_source == 'ada' %}
+    <div class="nav-dropdown" id="asaAdaDropdown">
+        <button class="nav-dropdown-toggle" onclick="toggleNav('asaAdaDropdown')">
+            ASA vs ADA <span class="arrow">▼</span>
+        </button>
+        <div class="nav-dropdown-menu">
+
+            <!-- 501 COB -->
+            <div class="submenu-item">
+                <a href="{% url 'asa_vs_ada' %}?fund=COB" onclick="return toggleFundSubmenu(event, this)">501 COB <span>›</span></a>
+                <div class="submenu">
+                    {% for gyear in cob_gaa_years %}
+                    <div class="month-item">
+                        <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}" onclick="return toggleYearSubmenu(event, this)">{{ gyear }} <span>›</span></a>
+                        <div class="month-submenu">
+                            <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=01">January</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=02">February</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=03">March</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=04">April</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=05">May</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=06">June</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=07">July</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=08">August</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=09">September</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=10">October</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=11">November</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=12">December</a>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <span class="no-record">No records</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 501 LFPs -->
+            <div class="submenu-item">
+                <a href="{% url 'asa_vs_ada' %}?fund=LFPs" onclick="return toggleFundSubmenu(event, this)">501 LFPs <span>›</span></a>
+                <div class="submenu">
+                    {% for gyear in lfps_gaa_years %}
+                    <div class="month-item">
+                        <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}" onclick="return toggleYearSubmenu(event, this)">{{ gyear }} <span>›</span></a>
+                        <div class="month-submenu">
+                            <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=01">January</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=02">February</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=03">March</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=04">April</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=05">May</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=06">June</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=07">July</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=08">August</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=09">September</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=10">October</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=11">November</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=12">December</a>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <span class="no-record">No records</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- 501 CARP -->
+            <div class="submenu-item">
+                <a href="{% url 'asa_vs_ada' %}?fund=CARP" onclick="return toggleFundSubmenu(event, this)">501 CARP <span>›</span></a>
+                <div class="submenu">
+                    {% for gyear in carp_gaa_years %}
+                    <div class="month-item">
+                        <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}" onclick="return toggleYearSubmenu(event, this)">{{ gyear }} <span>›</span></a>
+                        <div class="month-submenu">
+                            <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=01">January</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=02">February</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=03">March</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=04">April</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=05">May</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=06">June</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=07">July</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=08">August</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=09">September</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=10">October</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=11">November</a>
+                            <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=12">December</a>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <span class="no-record">No records</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="nav-dropdown" id="officeDropdown">
+        <button class="nav-dropdown-toggle" onclick="toggleNav('officeDropdown')">
+            {% block nav_label_3 %}Advice of Sub-Allotment Released{% endblock %} <span class="arrow">▼</span>
+        </button>
+        <div class="nav-dropdown-menu">
+            <div class="submenu-item">
+                <a href="{% url 'province_table' 'ADN' 'AGUSAN DEL NORTE' %}">AGUSAN DEL NORTE</a>
+            </div>
+            <div class="submenu-item">
+                <a href="{% url 'province_table' 'ADS' 'AGUSAN DEL SUR' %}">AGUSAN DEL SUR</a>
+            </div>
+            <div class="submenu-item">
+                <a href="{% url 'province_table' 'SDN' 'SURIGAO DEL NORTE' %}">SURIGAO DEL NORTE</a>
+            </div>
+            <div class="submenu-item">
+                <a href="{% url 'province_table' 'SDS' 'SURIGAO DEL SUR' %}">SURIGAO DEL SUR</a>
+            </div>
+            <div class="submenu-item">
+                <a href="{% url 'province_table' 'RIO' 'REGIONAL IRRIGATION OFFICE' %}">REGIONAL IRRIGATION OFFICE</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="nav-right"></div>
+</nav>
+
+<script>
+function toggleNav(id) {
+    document.querySelectorAll('.nav-dropdown').forEach(function(d) {
+        if (d.id !== id) d.classList.remove('open');
+    });
+    document.getElementById(id).classList.toggle('open');
+}
+
+// Fund-level click (501 COB / 501 LFPs / 501 CARP):
+// FIRST CLICK: opens the YEAR list underneath it (stays on the page).
+// SECOND CLICK (while already open): navigates to the fund's link,
+// showing ALL data for that fund (e.g. ?fund=COB with no year/month).
+function toggleFundSubmenu(event, linkEl) {
+    const parentItem = linkEl.parentElement; // .submenu-item
+    const wasOpen = parentItem.classList.contains('open');
+
+    if (!wasOpen) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        const siblings = Array.from(parentItem.parentElement.children);
+        siblings.forEach(function(sib) {
+            sib.classList.remove('open');
+            // Collapse any open month lists inside
+            sib.querySelectorAll('.month-item.open').forEach(function(mi) {
+                mi.classList.remove('open');
+            });
+            // Reset visibility of all years in closed fund branches
+            sib.querySelectorAll('.month-item').forEach(function(mi) {
+                mi.style.display = '';
+            });
+        });
+
+        parentItem.classList.add('open');
+        return false;
+    } else {
+        // SECOND CLICK: let the link's href go through and navigate,
+        // e.g. to ?fund=COB — showing all records for that fund.
+        return true;
+    }
+}
+
+// Year-level click (e.g. "2025")
+// FIRST CLICK: opens the month list next to it, WITHOUT hiding other years.
+// SECOND CLICK (on the same year, while open): navigates to that year's link.
+function toggleYearSubmenu(event, linkEl) {
+    const parentItem = linkEl.parentElement; // .month-item (the clicked year container)
+    const wasOpen = parentItem.classList.contains('open');
+
+    if (!wasOpen) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        // Close any other year's open month-list, but keep every year visible
+        const siblingYears = Array.from(parentItem.parentElement.querySelectorAll('.month-item'));
+        siblingYears.forEach(function(yearItem) {
+            yearItem.classList.remove('open');
+        });
+
+        parentItem.classList.add('open');
+        return false;
+    } else {
+        // SECOND CLICK: let the event go through and navigate to the year's link!
+        // This will load the URL like: ?fund=COB&year=2025 (displaying all records for that year)
+        return true;
+    }
+}
+
+// Close and reset everything if clicked outside
+document.addEventListener('click', function(e) {
+    if (!e.target.closest('.nav-dropdown')) {
+        document.querySelectorAll('.nav-dropdown').forEach(function(d) {
+            d.classList.remove('open');
+        });
+        document.querySelectorAll('.submenu-item.open, .month-item.open').forEach(function(el) {
+            el.classList.remove('open');
+        });
+        // Restore visibility to all hidden years
+        document.querySelectorAll('.month-item').forEach(function(el) {
+            el.style.display = '';
+        });
+    }
+});
+</script>
+
+
+<div class="container">
+    {% if messages %}
+    <div class="messages">
+        {% for msg in messages %}
+        <div class="message {{ msg.tags }}">{{ msg }}</div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% block content %}{% endblock %}
+</div>
+</body>
+</html>

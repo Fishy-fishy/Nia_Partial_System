@@ -1,0 +1,379 @@
+{% extends 'nia_app/base.html' %}
+{% block title %}ADA Received — NIA{% endblock %}
+
+{% block nav_label_1 %}Advice Debit Account Received{% endblock %}
+{% block nav_label_2 %}Status of Funds{% endblock %}
+{% block nav_label_3 %}Advice Debit Account Released{% endblock %}
+{% block nav_asa_vs_ada %}<a href="{% url 'asa_vs_ada' %}" class="nav-link">ASA vs ADA</a>{% endblock %}
+{% load humanize %}
+
+{% block content %}
+<style>
+    .page-header-flex {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+    }
+    .list-search-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .list-search-col {
+        position: relative;
+        width: 320px;
+        max-width: 100%;
+    }
+    .list-search-input {
+        width: 100%;
+        padding: 11px 16px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        outline: none;
+        background: #ffffff;
+        font-size: 0.95rem;
+        color: #1f2937;
+        font-family: system-ui, -apple-system, sans-serif;
+        transition: all 0.2s ease-in-out;
+        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        box-sizing: border-box;
+    }
+    .list-search-input:focus {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+    .list-search-input::placeholder {
+        color: #9ca3af;
+    }
+    .list-search-btn, .list-clear-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 11px 20px;
+        border-radius: 8px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        font-family: system-ui, -apple-system, sans-serif;
+        transition: all 0.15s ease-in-out;
+        border: none;
+    }
+    .list-search-btn {
+        background-color: #2563eb;
+        color: #ffffff;
+    }
+    .list-search-btn:hover {
+        background-color: #1d4ed8;
+    }
+    .list-clear-btn {
+        background-color: #ffffff;
+        color: #2563eb;
+        border: 1px solid #2563eb;
+        display: none;
+    }
+    .list-clear-btn:hover {
+        background-color: #eff6ff;
+    }
+    .list-search-dropdown {
+        display: none;
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% + 6px);
+        z-index: 50;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        max-height: 280px;
+        overflow-y: auto;
+        list-style: none;
+        margin: 0;
+        padding: 4px 0;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.15);
+    }
+    .list-search-dropdown li {
+        padding: 10px 14px;
+        cursor: pointer;
+        border-bottom: 1px solid #f3f4f6;
+    }
+    .list-search-dropdown li:last-child {
+        border-bottom: none;
+    }
+    .list-search-dropdown li:hover {
+        background: #f3f4f6;
+    }
+    .list-search-dropdown .sd-title {
+        font-weight: 600;
+        font-size: 0.9rem;
+        color: #111827;
+    }
+    .list-search-dropdown .sd-sub {
+        font-size: 0.8rem;
+        color: #6b7280;
+        margin-top: 2px;
+    }
+    .list-search-dropdown .sd-amount {
+        font-size: 0.8rem;
+        color: #059669;
+        font-weight: 600;
+        margin-top: 3px;
+    }
+    .list-search-dropdown .sd-empty {
+        padding: 14px 16px;
+        color: #9ca3af;
+        font-size: 0.9rem;
+        text-align: center;
+        cursor: default;
+    }
+    @media (max-width: 640px) {
+        .page-header-flex {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .list-search-bar {
+            width: 100%;
+            flex-wrap: wrap;
+        }
+        .list-search-col {
+            width: 100%;
+        }
+    }
+    #ada-list-no-results {
+        display: none;
+        padding: 2rem;
+        text-align: center;
+        color: var(--text-muted);
+        font-size: 0.9rem;
+    }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1>Advice Debit Account Received</h1>
+        <div class="subtitle">Advice of Allotment — Received Records</div>
+    </div>
+</div>
+
+<div class="page-header-flex" style="margin-bottom: 1.25rem;">
+    <a href="{% url 'ada_received_create' %}" class="btn btn-primary">+ New Record</a>
+
+    <div class="list-search-bar">
+        <div class="list-search-col" id="ada-search-col">
+            <input
+                type="text"
+                id="ada-list-search-input"
+                class="list-search-input"
+                placeholder="Search ADA no., account no., HCA/BRAB..."
+                autocomplete="off"
+            />
+            <ul id="ada-list-search-dropdown" class="list-search-dropdown"></ul>
+        </div>
+        <button type="button" id="ada-list-search-btn" class="list-search-btn">🔍 Search</button>
+        <button type="button" id="ada-list-clear-btn" class="list-clear-btn">✕ Clear</button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">📥 ADA Received Records <span class="accent">({{ records.count }})</span></div>
+
+    <div class="table-wrap">
+        {% if records %}
+        <table class="custom-table" id="ada-list-table">
+            <thead>
+                <tr>
+                    <th style="width: 50px;">#</th>
+                    <th>ADA No.</th>
+                    <th>ADA Number</th>
+                    <th>ADA Date</th>
+                    <th class="amount-col">ADA Amount</th>
+                    <th>Account No.</th>
+                    <th>HCA/BRAB</th>
+                    <th style="text-align: center; width: 160px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="ada-list-tbody">
+                {% for r in records %}
+                <tr class="ada-list-row"
+                    data-search="{{ r.ada_no.advice_number|default:r.ada_no }} {{ r.ada_number|default:'' }} {{ r.account_number|default:'' }} {{ r.hca_brab|default:'' }}"
+                    data-ada-no="{{ r.ada_no.advice_number|default:r.ada_no }}"
+                    data-ada-number="{{ r.ada_number|default:'' }}"
+                    data-account="{{ r.account_number|default:'' }}"
+                    data-hca="{{ r.hca_brab|default:'' }}"
+                    data-amount="{{ r.ada_amount|floatformat:2|intcomma }}">
+                    <td style="color:var(--text-muted); font-size:.8rem;">{{ forloop.counter }}</td>
+
+                    <td style="font-weight:600; font-size:.875rem;">{{ r.ada_no.advice_number|default:r.ada_no }}</td>
+
+                    <td style="font-family:'IBM Plex Mono',monospace; font-size:.82rem;">{{ r.ada_number|default:"—" }}</td>
+
+                    <td style="font-size:.85rem;">{{ r.ada_date|date:"M d, Y"|default:"—" }}</td>
+
+                    <td class="amount-col">
+                        <span class="badge badge-amount" style="color: #059669; font-weight: 600;">
+                            ₱{{ r.ada_amount|floatformat:2|intcomma }}
+                        </span>
+                    </td>
+
+                    <td style="font-size:.82rem; font-family:'IBM Plex Mono',monospace;">{{ r.account_number|default:"—" }}</td>
+
+                    <td style="font-size:.82rem;">{{ r.hca_brab|default:"—" }}</td>
+
+                    <td>
+                        <div style="display:flex; gap:.4rem; justify-content: center;">
+                            <a href="{% url 'ada_received_edit' r.pk %}" class="btn btn-primary btn-sm" style="padding: 4px 12px; background: #2563eb; color: white; border-radius: 4px; text-decoration: none; font-size: 0.85rem;">Edit</a>
+                            <a href="{% url 'ada_received_delete' r.pk %}" class="btn btn-danger btn-sm" style="padding: 4px 12px; background: #dc2626; color: white; border-radius: 4px; text-decoration: none; font-size: 0.85rem;">Delete</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr style="background:#f0f4ff; font-weight:700;">
+                    <td colspan="4" style="padding:.85rem 1rem; text-align:right; font-size:.85rem; letter-spacing:.05em; text-transform:uppercase;">TOTAL ADA AMOUNT RECEIVED</td>
+                    <td class="amount-col" style="padding:.85rem 1rem; font-family:'IBM Plex Mono',monospace; font-size:1rem; color:var(--navy);">
+                        ₱{{ total|floatformat:2|intcomma }}
+                    </td>
+                    <td colspan="3"></td>
+                </tr>
+            </tfoot>
+        </table>
+        <div id="ada-list-no-results">
+            <div style="font-size:2rem; margin-bottom:0.5rem;">🔍</div>
+            No records match your search.
+        </div>
+        {% else %}
+        <div style="padding:3rem; text-align:center; color:var(--text-muted);">
+            <div style="font-size:2.5rem; margin-bottom:1rem;">📥</div>
+            <div style="font-size:1rem; font-weight:600; margin-bottom:.4rem;">No ADA Received records yet</div>
+            <div style="font-size:.85rem;">Click <strong>+ New Record</strong> to add an ADA Received entry.</div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const searchInput    = document.getElementById('ada-list-search-input');
+    const searchBtn      = document.getElementById('ada-list-search-btn');
+    const clearBtn       = document.getElementById('ada-list-clear-btn');
+    const dropdown       = document.getElementById('ada-list-search-dropdown');
+    const searchCol      = document.getElementById('ada-search-col');
+    if (!searchInput) {
+        console.warn('ADA search: #ada-list-search-input not found in DOM');
+        return;
+    }
+
+    const rows = Array.from(document.querySelectorAll('.ada-list-row'));
+    const noResults = document.getElementById('ada-list-no-results');
+
+    function matchingRows(q) {
+        q = q.toLowerCase();
+        if (!q) return [];
+        return rows.filter(row => row.getAttribute('data-search').toLowerCase().includes(q));
+    }
+
+    function renderDropdown(q) {
+        const matches = matchingRows(q).slice(0, 8);
+        dropdown.innerHTML = '';
+
+        if (!matches.length) {
+            dropdown.innerHTML = '<li class="sd-empty">No results found</li>';
+            dropdown.style.display = 'block';
+            return;
+        }
+
+        matches.forEach(row => {
+            const li = document.createElement('li');
+            const adaNo     = row.getAttribute('data-ada-no') || '—';
+            const adaNumber = row.getAttribute('data-ada-number') || '';
+            const account   = row.getAttribute('data-account') || '';
+            const hca       = row.getAttribute('data-hca') || '';
+            const amount    = row.getAttribute('data-amount') || '0.00';
+
+            const subParts = [];
+            if (adaNumber) subParts.push('Advice: ' + adaNumber);
+            if (account) subParts.push('Acct: ' + account);
+            if (hca) subParts.push('HCA/BRAB: ' + hca);
+
+            li.innerHTML = `
+                <div class="sd-title">${adaNo}</div>
+                <div class="sd-sub">${subParts.join(' — ')}</div>
+                <div class="sd-amount">₱ ${amount}</div>
+            `;
+            li.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                searchInput.value = adaNo;
+                dropdown.style.display = 'none';
+                runSearch();
+            });
+            dropdown.appendChild(li);
+        });
+
+        dropdown.style.display = 'block';
+    }
+
+    function runSearch() {
+        const q = searchInput.value.trim().toLowerCase();
+        let visibleCount = 0;
+
+        rows.forEach(row => {
+            const haystack = row.getAttribute('data-search').toLowerCase();
+            const match = !q || haystack.includes(q);
+            row.style.display = match ? '' : 'none';
+            if (match) visibleCount++;
+        });
+
+        if (noResults) {
+            noResults.style.display = visibleCount === 0 ? 'block' : 'none';
+        }
+
+        clearBtn.style.display = q ? 'inline-flex' : 'none';
+        dropdown.style.display = 'none';
+    }
+
+    function clearSearch() {
+        searchInput.value = '';
+        rows.forEach(row => { row.style.display = ''; });
+        if (noResults) noResults.style.display = 'none';
+        clearBtn.style.display = 'none';
+        dropdown.style.display = 'none';
+        searchInput.focus();
+    }
+
+    // Typeahead dropdown as the user types
+    searchInput.addEventListener('input', function () {
+        const q = this.value.trim();
+        if (!q) {
+            dropdown.style.display = 'none';
+            return;
+        }
+        renderDropdown(q);
+    });
+
+    searchInput.addEventListener('focus', function () {
+        if (this.value.trim()) renderDropdown(this.value.trim());
+    });
+
+    document.addEventListener('click', function (e) {
+        if (searchCol && !searchCol.contains(e.target)) {
+            dropdown.style.display = 'none';
+        }
+    });
+
+    searchBtn.addEventListener('click', runSearch);
+    clearBtn.addEventListener('click', clearSearch);
+
+    searchInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            runSearch();
+        } else if (e.key === 'Escape') {
+            dropdown.style.display = 'none';
+        }
+    });
+});
+</script>
+{% endblock %}

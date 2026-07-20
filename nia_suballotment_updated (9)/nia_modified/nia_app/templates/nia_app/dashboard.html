@@ -1,0 +1,217 @@
+{% load static %}
+{% block title %}NIA FMS — Home{% endblock %}
+
+{% block content %}
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:Arial, sans-serif;
+    background:#f8fafc;
+}
+
+.layout{
+    display:flex;
+    min-height:100vh;
+}
+
+.sidebar {
+    width: 280px;
+    background: #0f172a;
+    color: white;
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+}
+
+.sidebar-top {
+    padding: 24px 20px 20px;
+    border-bottom: 2px solid #f59e0b;
+}
+
+.sidebar-logo-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sidebar-brand {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #ffffff;
+}
+
+.sidebar-brand span {
+    color: #f59e0b;
+}
+
+.sidebar-section {
+    padding: 16px 12px 8px;
+    color: #f59e0b;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    opacity: 0.7;
+}
+
+.sidebar-menu {
+    padding: 0 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.sidebar-menu a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    color: #cbd5e1;
+    font-size: 14px;
+    text-decoration: none;
+    transition: .2s;
+}
+
+.sidebar-menu a.active {
+    background: transparent;
+    color: #cbd5e1;
+}
+
+.sidebar-menu a.active .sidebar-icon {
+    background: rgba(255,255,255,0.05);
+}
+
+.sidebar-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.05);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.sidebar-divider {
+    margin: 12px 20px;
+    border: none;
+    border-top: 1px solid rgba(255,255,255,0.07);
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    padding: 16px 12px;
+    border-top: 2px solid #f59e0b;
+}
+
+.sidebar-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.content {
+    margin-left: 280px;
+    width: calc(100% - 280px);
+    padding: 30px;
+}
+
+.dash-hero {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.dash-hero h1 {
+    font-size: 32px;
+    color: #0f172a;
+}
+
+.dash-hero p {
+    color: #64748b;
+}
+
+.logo-container {
+    text-align: center;
+    margin-top: 30px;
+}
+
+.logo-container img {
+    width: 450px;
+    height: auto;
+}
+
+.sidebar-menu a:hover {
+    background: rgba(245, 158, 11, 0.15);
+    color: #f59e0b;
+}
+
+.sidebar-menu a:hover .sidebar-icon {
+    background: rgba(245, 158, 11, 0.2);
+    color: #f59e0b;
+}
+</style>
+
+<div class="layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="sidebar-top">
+            <div class="sidebar-logo-row">
+                <img src="{% static 'image/2020-nia-logo.png' %}" alt="NIA Logo" style="height:30px;width:auto;">
+                <div class="sidebar-brand">NIA <span>FMS</span></div>
+            </div>
+        </div>
+
+        <div class="sidebar-section">Main Menu</div>
+        <nav class="sidebar-menu">
+            <a href="{% url 'index' %}">
+                <div class="sidebar-icon">📄</div>
+                <span>Advice of Sub-Allotment</span>
+            </a>
+            <a href="{% url 'ada_received_list' %}">
+                <div class="sidebar-icon">💳</div>
+                <span>Advice Debit Account</span>
+            </a>
+            <a href="#">
+                <div class="sidebar-icon">📊</div>
+                <span>Budget Utilization Report</span>
+            </a>
+        </nav>
+
+        <hr class="sidebar-divider">
+
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="content">
+
+        <div class="dash-hero">
+            <h1>NIA Finance Management System</h1>
+            <p>National Irrigation Administration — Pambansang Pangasiwaan ng Patubig</p>
+        </div>
+
+        <div class="logo-container">
+            <img src="{% static 'image/2020-nia-logo.png' %}" alt="logo">
+        </div>
+
+    </main>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,339 @@
+{% extends 'nia_app/base.html' %}
+
+{% block nav_label_1 %}Advice Debit Account Received{% endblock %}
+{% block nav_label_2 %}Status of Funds{% endblock %}
+{% block nav_label_3 %}Advice Debit Account Released{% endblock %}
+
+{% block nav_asa_vs_ada %}
+<div class="nav-dropdown" id="asaAdaDropdown">
+    <button class="nav-dropdown-toggle" onclick="toggleNav('asaAdaDropdown')">
+        ASA vs ADA <span class="arrow">▼</span>
+    </button>
+    <div class="nav-dropdown-menu">
+
+        <!-- 501 COB -->
+        <div class="submenu-item">
+            <a href="{% url 'asa_vs_ada' %}?fund=COB" onclick="return toggleFundSubmenu(event, this)">501 COB <span>›</span></a>
+            <div class="submenu">
+                {% for gyear in cob_gaa_years %}
+                <div class="month-item">
+                    <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}" onclick="return toggleYearSubmenu(event, this)">{{ gyear }} <span>›</span></a>
+                    <div class="month-submenu">
+                        <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=01">January</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=02">February</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=03">March</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=04">April</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=05">May</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=06">June</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=07">July</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=08">August</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=09">September</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=10">October</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=11">November</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=COB&gaa_year={{ gyear }}&month=12">December</a>
+                    </div>
+                </div>
+                {% empty %}
+                <span class="no-record">No records</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 501 LFPs -->
+        <div class="submenu-item">
+            <a href="{% url 'asa_vs_ada' %}?fund=LFPs" onclick="return toggleFundSubmenu(event, this)">501 LFPs <span>›</span></a>
+            <div class="submenu">
+                {% for gyear in lfps_gaa_years %}
+                <div class="month-item">
+                    <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}" onclick="return toggleYearSubmenu(event, this)">{{ gyear }} <span>›</span></a>
+                    <div class="month-submenu">
+                        <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=01">January</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=02">February</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=03">March</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=04">April</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=05">May</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=06">June</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=07">July</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=08">August</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=09">September</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=10">October</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=11">November</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=LFPs&gaa_year={{ gyear }}&month=12">December</a>
+                    </div>
+                </div>
+                {% empty %}
+                <span class="no-record">No records</span>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- 501 CARP -->
+        <div class="submenu-item">
+            <a href="{% url 'asa_vs_ada' %}?fund=CARP" onclick="return toggleFundSubmenu(event, this)">501 CARP <span>›</span></a>
+            <div class="submenu">
+                {% for gyear in carp_gaa_years %}
+                <div class="month-item">
+                    <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}" onclick="return toggleYearSubmenu(event, this)">{{ gyear }} <span>›</span></a>
+                    <div class="month-submenu">
+                        <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=01">January</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=02">February</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=03">March</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=04">April</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=05">May</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=06">June</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=07">July</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=08">August</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=09">September</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=10">October</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=11">November</a>
+                        <a href="{% url 'asa_vs_ada' %}?fund=CARP&gaa_year={{ gyear }}&month=12">December</a>
+                    </div>
+                </div>
+                {% empty %}
+                <span class="no-record">No records</span>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% load humanize %}
+
+{% block title %}ASA vs ADA — NIA{% endblock %}
+{% block content %}
+
+<style>
+  .avs-header{
+    text-align:center;
+    font-family:Arial,sans-serif;
+    margin-bottom:14px;
+    color:#000 !important;
+  }
+  .avs-header .title{font-size:14px;font-weight:700;letter-spacing:.03em;color:#000 !important;}
+  .avs-header .sub{font-size:11px;margin-top:2px;color:#000 !important;}
+  .avs-header .years{font-size:11px;margin-top:2px;font-weight:700;color:#000 !important;}
+
+  .avs-wrapper{
+    width:100%;
+    overflow-x:auto;
+    margin-bottom:1.2rem;
+  }
+
+  .avs{
+    border-collapse:collapse;
+    width:100%;
+    font-size:11px;
+    font-family:Arial,sans-serif;
+    color:#000;
+    background:#fff;
+    border:1px solid #000;
+  }
+
+  .avs th, .avs td{
+    border:1px solid #000;
+    padding:4px 6px;
+    vertical-align:middle;
+    text-align:center;
+    color:#000 !important;
+  }
+
+  .avs th{
+    font-size:10.5px;
+    font-weight:700;
+    background:#f2f2f2;
+    color:#000 !important;
+  }
+
+  .avs td.l{ text-align:left; }
+  .avs td.amt, .avs th.amt{ text-align:right; font-family:'Courier New',monospace; white-space:nowrap; }
+
+  /* Class targeting editor validation error on conditional stylings */
+  .avs td.neg-bal {
+    color: #b91c1c !important;
+  }
+
+  .avs tr.total-row td{
+    font-weight:700;
+    background:#f5f5f5;
+    border-top:2px solid #000;
+  }
+
+  .avs tr.year-total-row td{
+    font-weight:700;
+    background:#eef3fb;
+    border-top:1.5px solid #444;
+    font-style:italic;
+  }
+
+  .avs-signoff{
+    display:flex;
+    justify-content:space-between;
+    gap:2rem;
+    margin-top:2.2rem;
+    font-family:Arial,sans-serif;
+    font-size:12px;
+  }
+  .avs-signoff .sig-block{ flex:1; }
+  .avs-signoff .sig-label{ margin-bottom:2.4rem; }
+  .avs-signoff .sig-name{ font-weight:700; border-top:1px solid #000; display:inline-block; padding-top:2px; }
+  .avs-signoff .sig-title{ font-size:11px; }
+
+  .match-note{
+    font-size:.78rem;color:var(--text-muted);background:#fff9e6;
+    border:1px solid #f0e0a8;border-radius:6px;padding:.7rem 1rem;margin-bottom:1.3rem;
+    font-family:Arial,sans-serif;
+  }
+
+  @media(max-width:768px){
+    .avs{ font-size:9px; }
+  }
+</style>
+
+<div class="page-header">
+    <div>
+        <h1>ASA vs ADA</h1>
+        <div class="subtitle">Advice of Sub-Allotment received vs. Advice of Sub-Allotment released — by project</div>
+    </div>
+</div>
+
+{% if report %}
+
+<div class="avs-header">
+    <div class="title">ASA VS ADA</div>
+    <div class="sub">FUND 501 LFPS</div>
+    <div class="sub">REGION 13 CARAGA</div>
+    <div class="sub">AS OF {{ period_label|default:"—" }}</div>
+    <div class="years">
+        CY
+        {% for yr in report_years reversed %}{{ yr }}{% if not forloop.last %}, {% endif %}{% endfor %}
+    </div>
+</div>
+
+<div class="avs-wrapper">
+  <table class="avs">
+    <thead>
+      <tr>
+        <th colspan="3">ASA</th>
+        <th rowspan="2">PROJECT</th>
+        <th rowspan="2">GAA</th>
+        <th colspan="3">ADA</th>
+        <th rowspan="2">BALANCE</th>
+      </tr>
+      <tr>
+        <th>NUMBER</th>
+        <th>DATE</th>
+        <th class="amt">AMOUNT</th>
+        <th>NUMBER</th>
+        <th>DATE</th>
+        <th class="amt">AMOUNT</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for yc in year_summary reversed %}
+
+      {# ── Year separator row ── #}
+      <tr style="background:#0a1628;">
+        <!-- Added !important to the inline color to override the CSS stylesheet rules -->
+        <td colspan="9" style="color:#ffffff !important; font-weight:700; font-size:12px; text-align:left; padding:6px 10px; letter-spacing:.05em;">
+           CALENDAR YEAR {{ yc.year }}
+        </td>
+      </tr>
+
+      {% for grp in report %}
+        {% for a in grp.asa_rows %}
+      {% if a.gaa_year == yc.year %}
+          {% if not a.hide_from_table %}
+          {% if not a.amount_is_negative %}
+
+          {% if a.linked_ada %}
+            {# First ADA entry matches on the same row #}
+            {% for ada in a.linked_ada %}
+              {% if forloop.first %}
+              <tr>
+                <td class="l">{{ a.asa_short }}</td>
+                <td>{{ a.date|date:"m/d/Y" }}</td>
+                <td class="amt">{{ a.total_amount|floatformat:2|intcomma }}</td>
+                
+                <td class="l" title="{{ grp.project }}">{{ grp.project_short|default:grp.project }}</td>
+                <td>{{ a.gaa|default:yc.year }}</td>
+                
+                <td class="l">{{ ada.ada_number }}</td>
+                <td>{{ ada.ada_date|date:"m/d/Y" }}</td>
+                <td class="amt">{{ ada.ada_amount|floatformat:2|intcomma }}</td>
+                
+                <td class="amt {% if a.balance_is_negative %}neg-bal{% endif %}">
+                  {{ a.linked_ada_balance|floatformat:2|intcomma }}
+                </td>
+              </tr>
+              {% else %}
+              {# Secondary linked ADAs output empty spacer columns instead of breaking rows #}
+              <tr>
+                <td colspan="3"></td>
+                <td></td>
+                <td></td>
+                <td class="l">{{ ada.ada_number }}</td>
+                <td>{{ ada.ada_date|date:"m/d/Y" }}</td>
+                <td class="amt">{{ ada.ada_amount|floatformat:2|intcomma }}</td>
+                <td></td>
+              </tr>
+              {% endif %}
+            {% endfor %}
+
+          {% else %}
+            {# No ADA linked yet #}
+            <tr>
+              <td class="l">{{ a.asa_short }}</td>
+              <td>{{ a.date|date:"m/d/Y" }}</td>
+              <td class="amt">{{ a.total_amount|floatformat:2|intcomma }}</td>
+              <td class="l" title="{{ grp.project }}">{{ grp.project_short|default:grp.project }}</td>
+              <td>{{ a.gaa|default:yc.year }}</td>
+              <td colspan="2" style="color:#888;font-style:italic;">No ADA released yet</td>
+              <td></td>
+              <td class="amt">{{ a.total_amount|floatformat:2|intcomma }}</td>
+            </tr>
+          {% endif %}
+
+          {% endif %}
+          {% endif %}
+          {% endif %}
+        {% endfor %}
+      {% endfor %}
+
+      {# ── Per-year subtotal row ── #}
+      <tr class="year-total-row">
+        <td class="l">GAA {{ yc.year }} TOTAL</td>
+        <td></td>
+        <td class="amt">{{ yc.asa_total|floatformat:2|intcomma }}</td>
+        <td colspan="2"></td>
+        <td colspan="2"></td>
+        <td class="amt">{{ yc.ada_total|floatformat:2|intcomma }}</td>
+        <td class="amt">{{ yc.balance_total|floatformat:2|intcomma }}</td>
+      </tr>
+
+      {% endfor %}
+
+      <tr class="total-row">
+        <td class="l">TOTAL</td>
+        <td></td>
+        <td class="amt">{{ grand_asa|floatformat:2|intcomma }}</td>
+        <td colspan="2"></td>
+        <td colspan="2"></td>
+        <td class="amt">{{ grand_ada|floatformat:2|intcomma }}</td>
+        <td class="amt">{{ grand_balance|floatformat:2|intcomma }}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+{% else %}
+<div class="card">
+    <div class="card-body" style="padding:3rem;text-align:center;color:var(--text-muted);">
+        <div style="font-size:2.5rem;margin-bottom:1rem;">📊</div>
+        <div style="font-size:1rem;font-weight:600;margin-bottom:.4rem;">No data yet</div>
+        <div style="font-size:.85rem;">Add Sub-Allotment Advice and Allotment Statement records first — this report builds itself from them automatically.</div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

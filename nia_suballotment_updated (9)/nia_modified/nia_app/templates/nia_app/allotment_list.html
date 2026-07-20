@@ -1,0 +1,264 @@
+{% extends 'nia_app/base.html' %}
+{% block nav_asa_vs_ada %}{% if sof_source == 'ada' %}<a href="{% url 'asa_vs_ada' %}" class="nav-link">ASA vs ADA</a>{% endif %}{% endblock %}
+{% block title %}Allotment Statement — NIA{% endblock %}
+
+{% block nav_label_1 %}{% if sof_source == 'ada' %}Advice Debit Account Received{% else %}Advice of Sub-Allotment Received{% endif %}{% endblock %}
+{% block nav_label_2 %}Status of Funds{% endblock %}
+{% block nav_label_3 %}{% if sof_source == 'ada' %}Advice Debit Account Released{% else %}Advice of Sub-Allotment Released{% endif %}{% endblock %}
+
+{% load humanize %}
+{% block content %}
+
+<style>
+  .st-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    display: flex;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+
+  .st {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 8.5px;
+    font-family: Arial, sans-serif;
+    color: #000;
+    background: #fff;
+    border: 1px solid #000;
+    margin: 0 auto;
+  }
+
+  .st th,
+  .st td {
+    border: none;
+    border-left: 1px solid #000;
+    border-right: 1px solid #000;
+    border-top: 1px solid #fff;
+    padding: 2px 4px;
+    vertical-align: middle;
+    background: #fff;
+    color: #000;
+    text-align: center;
+    word-wrap: break-word;
+    overflow: hidden;
+  }
+
+  .st th {
+    font-size: 7.5px;
+    line-height: 1.2;
+    font-weight: 700;
+    border-bottom: 1px solid #000;
+  }
+
+  .st thead tr:first-child th {
+    border-top: 1px solid #000;
+  }
+
+  .st tfoot td {
+    border-top: 2px solid #000;
+    border-left: 1px solid #000;
+    border-right: 1px solid #000;
+    border-bottom: 1px solid #000;
+    background: #f5f5f5;
+  }
+
+  .n {
+    text-align: right;
+    font-family: 'Courier New', monospace;
+    font-size: 8px;
+    white-space: nowrap;
+  }
+
+  .c { text-align: center; }
+  .l { text-align: left; }
+
+  .st td.name { text-align: left; }
+
+  .st .rm td { font-weight: 700; }
+  .st .rp td.name { padding-left: 12px; }
+  .st .rc td { font-size: 7.5px; }
+  .st .rc td.name { padding-left: 22px; }
+
+  
+</style>
+
+<div style="font-family:Arial,sans-serif; text-align:center; margin-bottom:10px;">
+  <div style="font-size:13px; font-weight:700;">NATIONAL IRRIGATION ADMINISTRATION</div>
+  <div style="font-size:12px; font-weight:700;">CARAGA REGIONAL IRRIGATION MANAGEMENT OFFICE</div>
+  <div style="font-size:11px; font-weight:700; margin-top:4px;">STATEMENT OF ALLOTMENT, OBLIGATIONS AND BALANCES</div>
+  <div style="font-size:10px;">Projects/Activities/Programs</div>
+  <div style="font-size:10px;">{{ period_label }}</div>
+</div>
+
+{% if records %}
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+  <a href="{% url 'dashboard' %}" class="btn btn-outline">
+    ← Home Page
+  </a>
+
+  <div style="position:relative; display:inline-block;">
+    <button type="button" class="btn btn-outline" onclick="document.getElementById('monthDropdownMenu').classList.toggle('show-menu')">
+      For the Month of ▾
+    </button>
+    <div id="monthDropdownMenu" style="display:none; position:absolute; right:0; top:100%; background:#fff; border:1px solid #ccc; box-shadow:0 2px 6px rgba(0,0,0,0.15); z-index:1000; min-width:160px;">
+      {% for m_num, m_name in months_list %}
+      <a href="?fund={{ active_fund }}&gaa_year={{ active_gaa_year }}&month={{ m_num }}&mode=single&source={{ sof_source }}"
+         style="display:block; padding:8px 12px; text-decoration:none; color:#000; border-bottom:1px solid #eee;">
+        {{ m_name }}
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<style>
+  .show-menu { display: block !important; }
+</style>
+
+<div class="st-wrapper">
+  <table class="st">
+    <colgroup>
+      <col style="width:16%;">
+      <col style="width:11%;">
+      <col style="width:6%;">
+      <col style="width:6%;">
+      <col style="width:6%;">
+      <col style="width:6%;">
+      <col style="width:6%;">
+      <col style="width:6%;">
+      <col style="width:6%;">
+      <col style="width:6%;">
+      <col style="width:6%;">
+      <col style="width:6%;">
+      <col style="width:6%;">
+      <col style="width:6%;">
+    </colgroup>
+
+    <thead>
+      <tr>
+        <th rowspan="3" class="l">Name of Projects/<br>Activities/<br>Programs</th>
+        <th rowspan="3">ASA<br>NO.</th>
+        <th rowspan="3">ALLOTMENT<br>RECEIVED</th>
+        <th rowspan="3">ADA<br>RECEIVED</th>
+        <th colspan="3">OBLIGATION</th>
+        <th rowspan="3">BALANCE</th>
+        <th colspan="2">DISBURSEMENTS</th>
+        <th rowspan="3">TOTAL<br>LIQUIDATION</th>
+        <th colspan="3">BALANCE</th>
+      </tr>
+      <tr>
+        <th>THIS<br>REPORT</th>
+        <th>PREVIOUS</th>
+        <th rowspan="2">TO DATE<br>Dec 31,<br>2025</th>
+        <th>THIS<br>REPORT</th>
+        <th>PREVIOUS</th>
+        <th rowspan="2">UNOBLIGATED<br>ALLOTMENT</th>
+        <th rowspan="2">UNPAID<br>OBLIGATIONS</th>
+        <th rowspan="2">FC</th>
+      </tr>
+      <tr>
+        <th>December</th>
+        <th>November</th>
+        <th>December</th>
+        <th>November</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for group in grouped_records %}
+
+        {% for r in group.records %}
+  <tr class="rm">
+  <td class="l" {% if not forloop.first %}style="border-top: none;"{% endif %}>
+    {% if forloop.first %}
+      {{ forloop.parentloop.counter }}. {{ group.description }}
+    {% endif %}
+  </td>
+  <td class="c">
+    {% if not forloop.first %}
+      {{ r.advice_number }}
+    {% endif %}
+  </td>
+ <td class="n total-highlight">
+  {% if forloop.first %}
+    {{ group.group_total|floatformat:2|intcomma }}
+  {% else %}
+    {{ r.total_amount|floatformat:2|intcomma }}
+  {% endif %}
+</td>
+          <td class="n">{{ r.ada_received|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ r.this_report_dec|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ r.previous_nov|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ r.ytd_obligations|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ r.balance|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ r.liq_this_dec|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ r.liq_prev_nov|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ r.total_liquidation|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ r.unobligated_allotment|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ r.unpaid_obligations|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ r.fc|default:""|floatformat:2|intcomma }}</td> 
+        </tr>
+
+        {% for province in r.province_allotments.all %}
+        <tr class="rp">
+          <td class="name">{% ifchanged province.province_name %}{{ province.province_name }}{% endifchanged %}</td>
+          <td class="c"></td> <!-- Kept blank so it won't duplicate values at the province level -->
+          <td class="n"></td>
+          <td class="n"></td>
+          <td class="n"></td>
+          <td class="n"></td>
+          <td class="n"></td>
+          <td class="n"></td>
+          <td class="n"></td>
+          <td class="n"></td>
+          <td class="n"></td>
+          <td class="n"></td>
+          <td class="n"></td>
+          <td class="n"></td>
+        </tr>
+
+        {% for cis in province.cis_allotments.all %}
+        <tr class="rc">
+          <td class="name">{{ cis.cis_name }}</td>
+          <td class="c">{{ r.advice_number }}</td>
+          <td class="n">{{ cis.amount|floatformat:2|intcomma }}</td>
+          <td class="n">{{ cis.ada_received|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ cis.this_report_dec|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ cis.previous_nov|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ cis.ytd_obligations|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ cis.balance|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ cis.liq_this_dec|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ cis.liq_prev_nov|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ cis.total_liquidation|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ cis.unobligated_allotment|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ cis.unpaid_obligations|default:""|floatformat:2|intcomma }}</td>
+          <td class="n">{{ cis.fc|default:""|floatformat:2|intcomma }}</td>
+        </tr>
+        {% endfor %}
+
+        {% endfor %}
+        {% endfor %}
+
+      {% endfor %}
+    </tbody>
+
+    <tfoot>
+      <tr>
+        <td class="l" colspan="2" style="font-weight:700;font-size:8.5px;white-space:nowrap;">GRAND TOTAL</td>
+        <td class="n" style="font-weight:700;white-space:nowrap;">{{ totals.grand_total|floatformat:2|intcomma }}</td>
+        <td class="n" style="font-weight:700;white-space:nowrap;">{{ grand_ada_received|floatformat:2|intcomma }}</td>
+        <td colspan="10"></td>
+      </tr>
+    </tfoot>
+
+  </table>
+</div>
+
+{% else %}
+<div style="padding:2rem; text-align:center; color:#888; font-family:Arial,sans-serif; font-size:12px;">
+  No records yet. Click <strong>+ New Record</strong> to add an Allotment Statement.
+</div>
+{% endif %}
+
+{% endblock %}
