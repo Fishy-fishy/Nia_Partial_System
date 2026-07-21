@@ -41,6 +41,11 @@ urlpatterns = [
     path('ada-received/new/',               views.ada_received_create,  name='ada_received_create'),
     path('ada-received/<int:pk>/edit/',     views.ada_received_edit,    name='ada_received_edit'),
     path('ada-received/<int:pk>/delete/',   views.ada_received_delete,  name='ada_received_delete'),
+    path("register/", views.register_view, name="register"),
+    path("login/", views.login_view, name="login"),
+    path("logout/", views.logout_view, name="logout"),
+    path("dashboard/", views.user_dashboard, name="user_dashboard"),
+    path("admin-dashboard/", views.admin_dashboard, name="admin_dashboard"),
     
     
 ]

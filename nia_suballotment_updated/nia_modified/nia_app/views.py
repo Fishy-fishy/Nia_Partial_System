@@ -14,6 +14,12 @@ from django.views.decorators.csrf import csrf_exempt
 import calendar
 from decimal import Decimal
 from datetime import date as date_cls
+from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
+from django.contrib.auth.models import User
+from django.contrib.auth.decorators import login_required
+from django.urls import reverse
+
+
 
 
 
@@ -1090,3 +1096,83 @@ def ada_received_delete(request, pk):
         'record': record, 'nav1_target': 'ada_received_list',
         'sof_source': 'ada',
     })
+
+
+def _post_login_redirect(user):
+    if user.is_staff or user.is_superuser:
+        return reverse("admin_dashboard")
+    return reverse("dashboard")
+
+
+def login_view(request):
+    if request.user.is_authenticated:
+        return redirect(_post_login_redirect(request.user))
+
+    if request.method == "POST":
+        username = request.POST.get("username", "").strip()
+        password = request.POST.get("password", "")
+        role = request.POST.get("role", "user")
+        remember = request.POST.get("remember")
+
+        user = authenticate(request, username=username, password=password)
+
+        if user is None:
+            return render(request, "nia_app/login.html", {"error": "Invalid username or password."})
+
+        account_is_admin = user.is_staff or user.is_superuser
+
+        if role == "admin" and not account_is_admin:
+            return render(request, "nia_app/login.html", {"error": "This account does not have Admin access."})
+        if role == "user" and account_is_admin:
+            return render(request, "nia_app/login.html", {"error": "This is an Admin account. Please select Admin above."})
+
+        auth_login(request, user)
+        if not remember:
+            request.session.set_expiry(0)
+
+        return redirect(_post_login_redirect(user))
+
+    return render(request, "nia_app/login.html")
+
+
+def register_view(request):
+    if request.method == "POST":
+        username = request.POST.get("username", "").strip()
+        email = request.POST.get("email", "").strip()
+        password = request.POST.get("password", "")
+        confirm = request.POST.get("confirm", "")
+        role = request.POST.get("role", "user")
+
+        if not username or not password:
+            return render(request, "nia_app/register.html", {"error": "Username and password are required."})
+        if password != confirm:
+            return render(request, "nia_app/register.html", {"error": "Passwords do not match."})
+        if User.objects.filter(username=username).exists():
+            return render(request, "nia_app/register.html", {"error": "That username is already taken."})
+
+        user = User.objects.create_user(username=username, email=email, password=password)
+        if role == "admin":
+            user.is_staff = True
+            user.save()
+
+        messages.success(request, "Account created. You can now sign in.")
+        return redirect("login")
+
+    return render(request, "nia_app/register.html")
+
+
+@login_required
+def user_dashboard(request):
+    return render(request, "nia_app/user_dashboard.html")
+
+
+@login_required
+def admin_dashboard(request):
+    if not (request.user.is_staff or request.user.is_superuser):
+        return redirect("user_dashboard")
+    return render(request, "nia_app/admin_dashboard.html")
+
+
+def logout_view(request):
+    auth_logout(request)
+    return redirect("login")

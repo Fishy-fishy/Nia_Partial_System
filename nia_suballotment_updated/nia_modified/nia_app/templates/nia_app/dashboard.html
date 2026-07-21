@@ -161,6 +161,72 @@ body{
     background: rgba(245, 158, 11, 0.2);
     color: #f59e0b;
 }
+.sidebar-user {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.sidebar-user-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sidebar-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: #f59e0b;
+    color: #0f172a;
+    font-weight: 700;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    text-transform: uppercase;
+}
+
+.sidebar-user-text {
+    line-height: 1.3;
+    overflow: hidden;
+}
+
+.sidebar-username {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sidebar-datetime {
+    font-size: 11px;
+    color: #94a3b8;
+    font-family: monospace;
+}
+
+.sidebar-logout {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: rgba(220, 38, 38, 0.15);
+    color: #fca5a5;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    transition: .2s;
+}
+
+.sidebar-logout:hover {
+    background: #dc2626;
+    color: #ffffff;
+}
 </style>
 
 <div class="layout">
@@ -192,10 +258,18 @@ body{
 
         <hr class="sidebar-divider">
 
-        <div class="sidebar-footer">
-            <div class="sidebar-user">
+       <div class="sidebar-footer">
+    <div class="sidebar-user">
+        <div class="sidebar-user-info">
+            <div class="sidebar-avatar">{{ request.user.username|slice:":1" }}</div>
+            <div class="sidebar-user-text">
+                <div class="sidebar-username">{{ request.user.username }}</div>
+                <div class="sidebar-datetime" id="liveDateTime"></div>
             </div>
         </div>
+        <a href="{% url 'logout' %}" class="sidebar-logout">🚪 Log out</a>
+    </div>
+</div>
     </aside>
 
     <!-- MAIN CONTENT -->
@@ -213,5 +287,15 @@ body{
     </main>
 
 </div>
-
+<script>
+function updateClock() {
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const el = document.getElementById('liveDateTime');
+    if (el) el.textContent = dateStr + ' · ' + timeStr;
+}
+updateClock();
+setInterval(updateClock, 1000);
+</script>
 {% endblock %}
