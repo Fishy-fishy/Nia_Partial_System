@@ -1,0 +1,12 @@
+services:
+  web:
+    build: .
+    container_name: nia-suballotment
+    ports:
+      - "8000:8000"
+    environment:
+      DEBUG: "True"
+      SECRET_KEY: "django-insecure-nia-sub-allotment-key-change-in-production"
+      DATABASE_URL: "sqlite:////app/db.sqlite3"
+    volumes:
+      - .:/app
