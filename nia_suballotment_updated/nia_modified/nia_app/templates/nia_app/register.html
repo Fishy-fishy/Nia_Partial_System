@@ -46,7 +46,7 @@
   }
   .role-toggle input#role-user:checked ~ label[for="role-user"],
   .role-toggle input#role-admin:checked ~ label[for="role-admin"] {
-    background: #ffffff; color: var(--text-heading); box-shadow: 0 1px 4px rgba(15, 28, 51, 0.12);
+    background: #ffffff; box-shadow: 0 1px 4px rgba(15, 28, 51, 0.12);
   }
   .role-toggle input#role-admin:checked ~ label[for="role-admin"] { color: var(--orange-dark); }
   .role-toggle input#role-user:checked ~ label[for="role-user"] { color: var(--green-dark); }
@@ -68,18 +68,27 @@
   .btn {
     width: 100%; padding: 12px; border: none; border-radius: 8px; background: var(--orange);
     color: #ffffff; font-size: 14.5px; font-weight: 700; cursor: pointer; margin-top: 6px;
+    transition: background 0.2s ease;
   }
   .btn:hover { background: var(--orange-dark); }
-  #role-admin:checked ~ .form .btn { background: var(--navy-900); }
-  #role-admin:checked ~ .form .btn:hover { background: var(--navy-950); }
 
-  .error-msg { padding: 10px 13px; border-radius: 8px; font-size: 13px; margin-bottom: 16px;
-    background: #fdecec; border: 1px solid #f3c6c6; color: var(--danger); }
+  .role-toggle:has(#role-admin:checked) ~ .form .btn,
+  .form.admin-active .btn { 
+    background: var(--navy-900); 
+  }
+  .role-toggle:has(#role-admin:checked) ~ .form .btn:hover,
+  .form.admin-active .btn:hover { 
+    background: var(--navy-950); 
+  }
+
+  .error-msg { 
+    padding: 10px 13px; border-radius: 8px; font-size: 13px; margin-bottom: 16px;
+    background: #fdecec; border: 1px solid #f3c6c6; color: var(--danger); display: none; 
+  }
   .note { text-align: center; font-size: 11.5px; color: var(--text-muted); margin-top: 16px; }
   .note a { color: var(--green-dark); text-decoration: none; font-weight: 600; }
   .note a:hover { text-decoration: underline; }
 
-  /* Pending / approval waiting state */
   .pending-body { display: none; padding: 40px 32px 36px; text-align: center; }
   .spinner {
     width: 46px; height: 46px; border-radius: 50%;
@@ -104,7 +113,7 @@
 </head>
 <body>
 <div>
-  <div class="card" id="registerCard">
+  <div class="card" id="registerCard" data-error="{{ error|default:''|escapejs }}">
     <form method="POST" action="{% url 'register' %}" id="registerForm">
       {% csrf_token %}
       <div class="card-top">
@@ -122,10 +131,8 @@
         <label for="role-admin">Admin</label>
       </div>
 
-      <div class="form">
-        <div class="error-msg" id="errorMsg" style="{% if error %}display:block;{% else %}display:none;{% endif %}">
-          {{ error|default:"" }}
-        </div>
+      <div class="form" id="formContainer">
+        <div class="error-msg" id="errorMsg"></div>
 
         <div class="field">
           <label for="username">Username</label>
@@ -155,7 +162,6 @@
       </div>
     </form>
 
-    <!-- Pending approval waiting state -->
     <div class="pending-body" id="pendingBody">
       <div class="spinner" id="spinner"></div>
       <div class="status-icon" id="statusIcon">
@@ -177,27 +183,76 @@
 
 <script>
   const registerForm = document.getElementById('registerForm');
-  const registerCard = document.getElementById('registerCard');
   const pendingBody = document.getElementById('pendingBody');
   const errorMsg = document.getElementById('errorMsg');
   const submitBtn = document.getElementById('submitBtn');
   const signInNote = document.getElementById('signInNote');
+  const formContainer = document.getElementById('formContainer');
+  const roleAdminRadio = document.getElementById('role-admin');
+  const roleUserRadio = document.getElementById('role-user');
+
   const statusUrl = "{% url 'registration_status' %}";
   const loginUrl = "{% url 'login' %}";
 
+  let pollAttempts = 0;
+  const maxPollAttempts = 120;
+
+  function updateRoleStyle() {
+    if (roleAdminRadio.checked) {
+      formContainer.classList.add('admin-active');
+    } else {
+      formContainer.classList.remove('admin-active');
+    }
+  }
+  roleAdminRadio.addEventListener('change', updateRoleStyle);
+  roleUserRadio.addEventListener('change', updateRoleStyle);
+
+  // Check initial Django context error via HTML dataset attribute
+  const initialError = document.getElementById('registerCard').dataset.error;
+  if (initialError) {
+    errorMsg.textContent = initialError;
+    errorMsg.style.display = 'block';
+  }
+
   registerForm.addEventListener('submit', async function (e) {
     e.preventDefault();
+
+    const password = document.getElementById('password').value;
+    const confirm = document.getElementById('confirm').value;
+
+    if (password !== confirm) {
+      errorMsg.textContent = 'Passwords do not match.';
+      errorMsg.style.display = 'block';
+      return;
+    }
+
     errorMsg.style.display = 'none';
     submitBtn.disabled = true;
     submitBtn.textContent = 'Creating account...';
 
     try {
       const formData = new FormData(registerForm);
+      const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+      const csrfToken = csrfInput ? csrfInput.value : '';
+
       const res = await fetch(registerForm.action, {
         method: 'POST',
-        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRFToken': csrfToken
+        },
         body: formData,
       });
+
+      if (!res.ok) {
+        throw new Error('Server returned ' + res.status);
+      }
+
+      const contentType = res.headers.get('content-type');
+      if (!contentType || !contentType.includes('application/json')) {
+        throw new Error('Server returned non-JSON response.');
+      }
+
       const data = await res.json();
 
       if (!data.ok) {
@@ -208,7 +263,6 @@
         return;
       }
 
-      // Switch to the pending/waiting state, in the same card
       document.getElementById('pendingUsername').textContent = data.username || '';
       registerForm.style.display = 'none';
       signInNote.style.display = 'none';
@@ -216,7 +270,7 @@
       pollStatus();
 
     } catch (err) {
-      errorMsg.textContent = 'Network error. Please try again.';
+      errorMsg.textContent = 'An error occurred while creating your account. Please try again.';
       errorMsg.style.display = 'block';
       submitBtn.disabled = false;
       submitBtn.textContent = 'Create Account';
@@ -224,24 +278,47 @@
   });
 
   async function pollStatus() {
-    try {
-      const res = await fetch(statusUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
-      const data = await res.json();
+    if (pollAttempts >= maxPollAttempts) {
+      document.getElementById('statusTitle').textContent = 'Approval taking longer than expected';
+      document.getElementById('statusDesc').textContent = 'You can safely close this page and try signing in later once your admin approves your account.';
+      return;
+    }
 
-      if (data.approved) {
-        document.getElementById('spinner').style.display = 'none';
-        document.getElementById('statusIcon').style.display = 'flex';
-        document.getElementById('statusTitle').textContent = 'Account approved!';
-        document.getElementById('statusDesc').textContent = 'Redirecting you to the sign-in page...';
-        setTimeout(function () { window.location.href = loginUrl; }, 1400);
-        return;
+    pollAttempts++;
+
+    try {
+      const csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
+      const csrfToken = csrfInput ? csrfInput.value : '';
+
+      const res = await fetch(statusUrl, {
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRFToken': csrfToken
+        }
+      });
+
+      if (res.ok) {
+        const contentType = res.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+          const data = await res.json();
+          if (data.approved) {
+            document.getElementById('spinner').style.display = 'none';
+            document.getElementById('statusIcon').style.display = 'flex';
+            document.getElementById('statusTitle').textContent = 'Account approved!';
+            document.getElementById('statusDesc').textContent = 'Redirecting you to the sign-in page...';
+            setTimeout(function () {
+              window.location.href = loginUrl;
+            }, 1400);
+            return;
+          }
+        }
       }
     } catch (e) {
-      // ignore transient network errors, just keep polling
+      // Ignore transient errors and continue polling
     }
+
     setTimeout(pollStatus, 3000);
   }
 </script>
-
 </body>
 </html>
