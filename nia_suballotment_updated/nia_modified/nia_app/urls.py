@@ -46,6 +46,13 @@ urlpatterns = [
     path("logout/", views.logout_view, name="logout"),
     path("dashboard/", views.user_dashboard, name="user_dashboard"),
     path("admin-dashboard/", views.admin_dashboard, name="admin_dashboard"),
+    path("dashboard/users/<int:user_id>/change-password/", views.admin_change_password, name="admin_change_password"),
+    path("dashboard/users/<int:user_id>/delete/", views.admin_delete_user, name="admin_delete_user"),
+    path("dashboard/change-password/", views.change_own_password, name="change_own_password"),
+    path("dashboard/delete-account/", views.delete_own_account, name="delete_own_account"),
+    path("dashboard/users/<int:user_id>/approve/", views.approve_user, name="approve_user"),
+    path("dashboard/users/<int:user_id>/reject/", views.reject_user, name="reject_user"),
+    path("api/registration-status/", views.registration_status, name="registration_status"),
     
     
 ]

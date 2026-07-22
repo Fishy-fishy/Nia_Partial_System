@@ -1,19 +1,459 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NIA FMS — Admin Dashboard</title>
 <style>
-  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
-    font-family:"Segoe UI",Arial,sans-serif; background:#0f1c33; color:#e8ecf3; }
-  a { color:#f5a623; }
+  :root {
+    --navy-950: #0b1526; --navy-900: #0f1c33; --orange: #f5a623; --orange-dark: #d68910;
+    --green: #1e9e50; --green-dark: #167a3e; --text-muted: #93a1bd; --bg-page: #f4f5f7;
+    --text-heading: #1b2540; --text-body: #5b6472; --danger: #d64545; --danger-dark: #b93a3a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; font-family: "Segoe UI", "Inter", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(30, 158, 80, 0.08), transparent 40%),
+      radial-gradient(circle at 85% 100%, rgba(245, 166, 35, 0.08), transparent 40%),
+      var(--bg-page);
+    color: var(--text-body);
+  }
+
+  /* Top bar */
+  .topbar {
+    background: linear-gradient(135deg, var(--navy-900), var(--navy-950));
+    border-bottom: 3px solid var(--orange);
+    padding: 18px 32px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 14px; }
+  .topbar-seal {
+    width: 46px; height: 46px; border-radius: 50%; background: #ffffff;
+    border: 2px solid #ffffff; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.25); overflow: hidden; flex-shrink: 0;
+  }
+  .topbar-seal img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .topbar-title h1 { color: #ffffff; font-size: 16.5px; margin: 0; font-weight: 700; }
+  .topbar-title p { color: var(--text-muted); font-size: 12px; margin: 2px 0 0; }
+  .topbar-right { display: flex; align-items: center; gap: 14px; }
+  .admin-chip {
+    font-size: 12px; font-weight: 700; color: var(--orange-dark); background: #fff3e0;
+    padding: 5px 12px; border-radius: 999px;
+  }
+  .btn-logout {
+    display: inline-block; padding: 9px 16px; border-radius: 8px; background: var(--orange);
+    color: #ffffff; font-size: 13px; font-weight: 700; text-decoration: none;
+  }
+  .btn-logout:hover { background: var(--orange-dark); }
+  .btn-mypass {
+    display: inline-block; padding: 9px 16px; border-radius: 8px; background: transparent;
+    color: #ffffff; font-size: 13px; font-weight: 700; border: 1.5px solid rgba(255,255,255,0.35);
+    cursor: pointer;
+  }
+  .btn-mypass:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.6); }
+  .btn-mydelete {
+    display: inline-block; padding: 9px 16px; border-radius: 8px; background: transparent;
+    color: #f6b4b4; font-size: 13px; font-weight: 700; border: 1.5px solid rgba(246,180,180,0.45);
+    cursor: pointer;
+  }
+  .btn-mydelete:hover { background: rgba(246,180,180,0.12); border-color: rgba(246,180,180,0.7); }
+
+  /* Page content */
+  .content { max-width: 1000px; margin: 0 auto; padding: 32px 24px 48px; }
+  .welcome { margin-bottom: 22px; }
+  .welcome h2 { color: var(--text-heading); font-size: 21px; margin: 0 0 4px; }
+  .welcome p { margin: 0; font-size: 13.5px; color: var(--text-body); }
+
+  .card {
+    background: #ffffff; border-radius: 16px; border: 1px solid #e7e9ee;
+    box-shadow: 0 12px 30px rgba(15, 28, 51, 0.08); overflow: hidden;
+  }
+  .card-header {
+    padding: 20px 24px; border-bottom: 1px solid #eef0f4;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .card-header h3 { margin: 0; font-size: 16px; color: var(--text-heading); }
+  .card-header p { margin: 3px 0 0; font-size: 12.5px; color: var(--text-muted); }
+  .search-box input {
+    padding: 9px 13px; border: 1.5px solid #dde1e9; border-radius: 8px; font-size: 13px;
+    background: #f9fafb; color: var(--text-heading); min-width: 220px;
+  }
+  .search-box input:focus {
+    outline: none; border-color: var(--orange); background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.15);
+  }
+
+  table.users-table { width: 100%; border-collapse: collapse; }
+  .users-table th {
+    text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em;
+    color: var(--text-muted); padding: 12px 24px; border-bottom: 1px solid #eef0f4; white-space: nowrap;
+  }
+  .users-table td { padding: 14px 24px; border-bottom: 1px solid #f2f3f6; font-size: 13.5px; color: var(--text-heading); vertical-align: middle; }
+  .users-table tbody tr:hover { background: #fafbfd; }
+  .users-table tbody tr:last-child td { border-bottom: none; }
+
+  .role-badge {
+    display: inline-block; font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  }
+  .role-badge.admin { background: #fff3e0; color: var(--orange-dark); }
+  .role-badge.user { background: #e8f7ee; color: var(--green-dark); }
+
+  .row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-sm {
+    padding: 7px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    border: 1.5px solid transparent; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+  }
+  .btn-pass { background: #eef1fb; color: #2a3a8f; border-color: #dde2f7; }
+  .btn-pass:hover { background: #e2e6f8; }
+  .btn-delete { background: #fdecec; color: var(--danger); border-color: #f3c6c6; }
+  .btn-delete:hover { background: #fbdada; }
+  .btn-approve { background: #e8f7ee; color: var(--green-dark); border-color: #cdebd9; }
+  .btn-approve:hover { background: #d9f1e3; }
+
+  .empty-state { padding: 40px 24px; text-align: center; color: var(--text-muted); font-size: 13.5px; }
+
+  .alerts { margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px; }
+  .alert {
+    padding: 12px 16px; border-radius: 10px; font-size: 13.5px; font-weight: 500;
+    border: 1px solid transparent;
+  }
+  .alert.success { background: #e8f7ee; color: var(--green-dark); border-color: #cdebd9; }
+  .alert.error { background: #fdecec; color: var(--danger); border-color: #f3c6c6; }
+  .alert.info, .alert.debug { background: #eef1fb; color: #2a3a8f; border-color: #dde2f7; }
+  .alert.warning { background: #fff3e0; color: var(--orange-dark); border-color: #f7dfb6; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(11,21,38,0.55);
+    align-items: center; justify-content: center; padding: 20px; z-index: 100;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-box {
+    width: 100%; max-width: 380px; background: #ffffff; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 20px 50px rgba(15,28,51,0.25);
+  }
+  .modal-head {
+    padding: 18px 22px; background: linear-gradient(135deg, var(--navy-900), var(--navy-950));
+    border-bottom: 3px solid var(--orange);
+  }
+  .modal-head h4 { margin: 0; color: #fff; font-size: 15px; }
+  .modal-head p { margin: 3px 0 0; color: var(--text-muted); font-size: 12px; }
+  .modal-body { padding: 20px 22px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-heading); margin-bottom: 6px; }
+  .field input {
+    width: 100%; padding: 10px 12px; border: 1.5px solid #dde1e9; border-radius: 8px;
+    font-size: 13.5px; background: #f9fafb; color: var(--text-heading);
+  }
+  .field input:focus {
+    outline: none; border-color: var(--orange); background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.15);
+  }
+  .modal-actions { display: flex; gap: 10px; margin-top: 18px; }
+  .btn-cancel {
+    flex: 1; padding: 10px; border-radius: 8px; border: 1.5px solid #dde1e9; background: #fff;
+    color: var(--text-body); font-size: 13.5px; font-weight: 600; cursor: pointer;
+  }
+  .btn-cancel:hover { background: #f6f7f9; }
+  .btn-confirm {
+    flex: 1; padding: 10px; border-radius: 8px; border: none; background: var(--orange);
+    color: #fff; font-size: 13.5px; font-weight: 700; cursor: pointer;
+  }
+  .btn-confirm:hover { background: var(--orange-dark); }
+  .btn-confirm.danger { background: var(--danger); }
+  .btn-confirm.danger:hover { background: var(--danger-dark); }
 </style>
 </head>
 <body>
-  <div style="text-align:center;">
-    <h1>Admin Panel — {{ user.get_full_name|default:user.username }}</h1>
-    <p>You're signed in with administrator access.</p>
-    <p><a href="{% url 'logout' %}">Log out</a></p>
+
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-seal">
+        <img src="{% static 'image/2020-nia-logo.png' %}" alt="NIA Logo">
+      </div>
+      <div class="topbar-title">
+        <h1>NIA Finance Management System</h1>
+        <p>National Irrigation Administration</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="admin-chip">Admin — {{ user.get_full_name|default:user.username }}</span>
+      <button type="button" class="btn-mypass" onclick="openMyPasswordModal()">Change My Password</button>
+      <button type="button" class="btn-mydelete" onclick="openMyDeleteModal()">Delete My Account</button>
+      <a class="btn-logout" href="{% url 'logout' %}">Log out</a>
+    </div>
   </div>
+
+  <div class="content">
+    {% if messages %}
+      <div class="alerts">
+        {% for message in messages %}
+          <div class="alert {% if message.tags %}{{ message.tags }}{% endif %}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="welcome">
+      <h2>Welcome back, {{ user.get_full_name|default:user.username }}</h2>
+      <p>You're signed in with administrator access. Manage user accounts below.</p>
+    </div>
+
+    <div class="card" style="margin-bottom:24px;">
+      <div class="card-header">
+        <div>
+          <h3>Pending Approvals</h3>
+          <p>{{ pending_users|length }} account{{ pending_users|length|pluralize }} awaiting approval</p>
+        </div>
+      </div>
+
+      {% if pending_users %}
+      <table class="users-table">
+        <thead>
+          <tr>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Requested Role</th>
+            <th>Date Requested</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in pending_users %}
+          <tr>
+            <td>{{ p.username }}</td>
+            <td>{{ p.email|default:"—" }}</td>
+            <td>
+              {% if p.is_staff or p.is_superuser %}
+                <span class="role-badge admin">Admin</span>
+              {% else %}
+                <span class="role-badge user">User</span>
+              {% endif %}
+            </td>
+            <td>{{ p.date_joined|date:"M d, Y" }}</td>
+            <td>
+              <div class="row-actions">
+                <form method="POST" action="{% url 'approve_user' p.id %}" style="display:inline;">
+                  {% csrf_token %}
+                  <button type="submit" class="btn-sm btn-approve">Approve</button>
+                </form>
+                <form method="POST" action="{% url 'reject_user' p.id %}" style="display:inline;"
+                  onsubmit="return confirm('Reject and permanently remove this registration request?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn-sm btn-delete">Reject</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">No pending registrations.</div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h3>User Accounts</h3>
+          <p>{{ users|length }} account{{ users|length|pluralize }} registered</p>
+        </div>
+        <div class="search-box">
+          <input type="text" id="userSearch" placeholder="Search by username or email..." onkeyup="filterUsers()">
+        </div>
+      </div>
+
+      {% if users %}
+      <table class="users-table" id="usersTable">
+        <thead>
+          <tr>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Date Joined</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td>{{ u.username }}</td>
+            <td>{{ u.email|default:"—" }}</td>
+            <td>
+              {% if u.is_staff or u.is_superuser %}
+                <span class="role-badge admin">Admin</span>
+              {% else %}
+                <span class="role-badge user">User</span>
+              {% endif %}
+            </td>
+            <td>{{ u.date_joined|date:"M d, Y" }}</td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="btn-sm btn-pass"
+                  data-url="{% url 'admin_change_password' u.id %}"
+                  onclick="openPasswordModal(this.dataset.url, '{{ u.username|escapejs }}')">
+                  Change Password
+                </button>
+                <button type="button" class="btn-sm btn-delete"
+                  data-url="{% url 'admin_delete_user' u.id %}"
+                  onclick="openDeleteModal(this.dataset.url, '{{ u.username|escapejs }}')">
+                  Delete
+                </button>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">No user accounts found.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div class="modal-overlay" id="passwordModal">
+    <div class="modal-box">
+      <form method="POST" id="passwordForm" action="">
+        {% csrf_token %}
+        <div class="modal-head">
+          <h4>Change Password</h4>
+          <p id="passwordModalUser">for username</p>
+        </div>
+        <div class="modal-body">
+          <div class="field">
+            <label for="new_password">New Password</label>
+            <input type="password" id="new_password" name="new_password" required>
+          </div>
+          <div class="field">
+            <label for="confirm_password">Confirm New Password</label>
+            <input type="password" id="confirm_password" name="confirm_password" required>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn-cancel" onclick="closeModal('passwordModal')">Cancel</button>
+            <button type="submit" class="btn-confirm">Update Password</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Account Modal -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal-box">
+      <form method="POST" id="deleteForm" action="">
+        {% csrf_token %}
+        <div class="modal-head">
+          <h4>Delete Account</h4>
+          <p id="deleteModalUser">for username</p>
+        </div>
+        <div class="modal-body">
+          <p style="font-size:13.5px; color:var(--text-body); margin:0 0 4px;">
+            This will permanently delete this user's account. This action cannot be undone.
+          </p>
+          <div class="modal-actions">
+            <button type="button" class="btn-cancel" onclick="closeModal('deleteModal')">Cancel</button>
+            <button type="submit" class="btn-confirm danger">Delete Account</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script>
+  function openPasswordModal(url, username) {
+    document.getElementById('passwordModalUser').textContent = 'for ' + username;
+    document.getElementById('passwordForm').action = url;
+    document.getElementById('passwordModal').classList.add('active');
+  }
+  function openDeleteModal(url, username) {
+    document.getElementById('deleteModalUser').textContent = 'for ' + username;
+    document.getElementById('deleteForm').action = url;
+    document.getElementById('deleteModal').classList.add('active');
+  }
+  function closeModal(id) {
+    document.getElementById(id).classList.remove('active');
+  }
+  function openMyPasswordModal() {
+    document.getElementById('myPasswordModal').classList.add('active');
+  }
+  function openMyDeleteModal() {
+    document.getElementById('myDeleteModal').classList.add('active');
+  }
+  document.querySelectorAll('.modal-overlay').forEach(function(overlay) {
+    overlay.addEventListener('click', function(e) {
+      if (e.target === overlay) overlay.classList.remove('active');
+    });
+  });
+
+  function filterUsers() {
+    const query = document.getElementById('userSearch').value.toLowerCase();
+    const rows = document.querySelectorAll('#usersTable tbody tr');
+    rows.forEach(function(row) {
+      const text = row.textContent.toLowerCase();
+      row.style.display = text.includes(query) ? '' : 'none';
+    });
+  }
+</script>
+
+  <!-- Change My Own Password Modal -->
+  <div class="modal-overlay" id="myPasswordModal">
+    <div class="modal-box">
+      <form method="POST" id="myPasswordForm" action="{% url 'change_own_password' %}">
+        {% csrf_token %}
+        <div class="modal-head">
+          <h4>Change My Password</h4>
+          <p>for {{ user.username }}</p>
+        </div>
+        <div class="modal-body">
+          <div class="field">
+            <label for="current_password">Current Password</label>
+            <input type="password" id="current_password" name="current_password" required>
+          </div>
+          <div class="field">
+            <label for="my_new_password">New Password</label>
+            <input type="password" id="my_new_password" name="new_password" required>
+          </div>
+          <div class="field">
+            <label for="my_confirm_password">Confirm New Password</label>
+            <input type="password" id="my_confirm_password" name="confirm_password" required>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn-cancel" onclick="closeModal('myPasswordModal')">Cancel</button>
+            <button type="submit" class="btn-confirm">Update Password</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete My Own Account Modal -->
+  <div class="modal-overlay" id="myDeleteModal">
+    <div class="modal-box">
+      <form method="POST" id="myDeleteForm" action="{% url 'delete_own_account' %}">
+        {% csrf_token %}
+        <div class="modal-head">
+          <h4>Delete My Account</h4>
+          <p>for {{ user.username }}</p>
+        </div>
+        <div class="modal-body">
+          <p style="font-size:13.5px; color:var(--text-body); margin:0 0 14px;">
+            This will permanently delete your own account and log you out immediately. This cannot be undone.
+          </p>
+          <div class="field">
+            <label for="delete_current_password">Enter your password to confirm</label>
+            <input type="password" id="delete_current_password" name="current_password" required>
+          </div>
+          <div class="modal-actions">
+            <button type="button" class="btn-cancel" onclick="closeModal('myDeleteModal')">Cancel</button>
+            <button type="submit" class="btn-confirm danger">Delete My Account</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
 </body>
 </html>

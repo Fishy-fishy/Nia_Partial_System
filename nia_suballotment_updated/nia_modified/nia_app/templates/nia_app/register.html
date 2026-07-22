@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,80 +12,236 @@
     --text-heading: #1b2540; --text-body: #5b6472; --danger: #d64545;
   }
   * { box-sizing: border-box; }
-  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
-    font-family:"Segoe UI","Inter",Arial,sans-serif;
-    background: radial-gradient(circle at 15% 20%, rgba(30,158,80,.10), transparent 40%),
-                radial-gradient(circle at 85% 80%, rgba(245,166,35,.10), transparent 40%), var(--bg-page);
-    padding:24px; color:var(--text-body); }
-  .card { width:100%; max-width:400px; background:#fff; border-radius:16px;
-    box-shadow:0 20px 50px rgba(15,28,51,.14); overflow:hidden; border:1px solid #e7e9ee; }
-  .card-top { background:linear-gradient(135deg,var(--navy-900),var(--navy-950));
-    padding:32px 32px 26px; text-align:center; border-bottom:3px solid var(--orange); }
-  .card-top h1 { color:#fff; font-size:19px; margin:0 0 4px; font-weight:700; }
-  .card-top p { color:var(--text-muted); font-size:12.5px; margin:0; }
-  .role-toggle { display:flex; margin:28px 32px 0; background:#f1f3f7; border-radius:10px; padding:4px; gap:4px; }
-  .role-toggle input { display:none; }
-  .role-toggle label { flex:1; text-align:center; padding:9px 0; font-size:13.5px; font-weight:600;
-    color:var(--text-body); border-radius:7px; cursor:pointer; }
+  body {
+    margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    font-family: "Segoe UI", "Inter", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(30, 158, 80, 0.10), transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(245, 166, 35, 0.10), transparent 40%),
+      var(--bg-page);
+    padding: 24px; color: var(--text-body);
+  }
+  .card {
+    width: 100%; max-width: 480px; background: #ffffff; border-radius: 16px;
+    box-shadow: 0 20px 50px rgba(15, 28, 51, 0.14); overflow: hidden; border: 1px solid #e7e9ee;
+  }
+  .card-top {
+    background: linear-gradient(135deg, var(--navy-900), var(--navy-950));
+    padding: 32px 32px 26px; text-align: center; border-bottom: 3px solid var(--orange);
+  }
+  .login-seal {
+    width: 72px; height: 72px; border-radius: 50%; background: #ffffff;
+    border: 3px solid #ffffff; margin: 0 auto 14px; display: flex; align-items: center;
+    justify-content: center; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); overflow: hidden;
+  }
+  .login-seal img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .card-top h1 { color: #ffffff; font-size: 20px; margin: 0 0 4px; font-weight: 700; }
+  .card-top p { color: var(--text-muted); font-size: 12.5px; margin: 0; }
+
+  .role-toggle { display: flex; margin: 28px 32px 0; background: #f1f3f7; border-radius: 10px; padding: 4px; gap: 4px; }
+  .role-toggle input { display: none; }
+  .role-toggle label {
+    flex: 1; text-align: center; padding: 9px 0; font-size: 13.5px; font-weight: 600;
+    color: var(--text-body); border-radius: 7px; cursor: pointer; user-select: none;
+  }
   .role-toggle input#role-user:checked ~ label[for="role-user"],
   .role-toggle input#role-admin:checked ~ label[for="role-admin"] {
-    background:#fff; color:var(--text-heading); box-shadow:0 1px 4px rgba(15,28,51,.12); }
-  .form { padding:22px 32px 32px; }
-  .field { margin-bottom:16px; }
-  .field label { display:block; font-size:13px; font-weight:600; color:var(--text-heading); margin-bottom:6px; }
-  .field input { width:100%; padding:11px 13px; border:1.5px solid #dde1e9; border-radius:8px;
-    font-size:14px; background:#f9fafb; color:var(--text-heading); }
-  .field input:focus { outline:none; border-color:var(--orange); background:#fff;
-    box-shadow:0 0 0 3px rgba(245,166,35,.15); }
-  .btn { width:100%; padding:12px; border:none; border-radius:8px; background:var(--orange);
-    color:#fff; font-size:14.5px; font-weight:700; cursor:pointer; margin-top:6px; }
-  .btn:hover { background:var(--orange-dark); }
-  .error-msg { padding:10px 13px; border-radius:8px; font-size:13px; margin-bottom:16px;
-    background:#fdecec; border:1px solid #f3c6c6; color:var(--danger); }
-  .note { text-align:center; font-size:11.5px; color:var(--text-muted); margin-top:16px; }
+    background: #ffffff; color: var(--text-heading); box-shadow: 0 1px 4px rgba(15, 28, 51, 0.12);
+  }
+  .role-toggle input#role-admin:checked ~ label[for="role-admin"] { color: var(--orange-dark); }
+  .role-toggle input#role-user:checked ~ label[for="role-user"] { color: var(--green-dark); }
+
+  .form { padding: 22px 32px 32px; }
+  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .field { margin-bottom: 18px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; color: var(--text-heading); margin-bottom: 6px; }
+  .field input {
+    width: 100%; padding: 11px 13px; border: 1.5px solid #dde1e9; border-radius: 8px;
+    font-size: 14px; background: #f9fafb; color: var(--text-heading);
+  }
+  .field input:focus {
+    outline: none; border-color: var(--orange); background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.15);
+  }
+  .hint { font-size: 11.5px; color: var(--text-muted); margin-top: 5px; }
+
+  .btn {
+    width: 100%; padding: 12px; border: none; border-radius: 8px; background: var(--orange);
+    color: #ffffff; font-size: 14.5px; font-weight: 700; cursor: pointer; margin-top: 6px;
+  }
+  .btn:hover { background: var(--orange-dark); }
+  #role-admin:checked ~ .form .btn { background: var(--navy-900); }
+  #role-admin:checked ~ .form .btn:hover { background: var(--navy-950); }
+
+  .error-msg { padding: 10px 13px; border-radius: 8px; font-size: 13px; margin-bottom: 16px;
+    background: #fdecec; border: 1px solid #f3c6c6; color: var(--danger); }
+  .note { text-align: center; font-size: 11.5px; color: var(--text-muted); margin-top: 16px; }
+  .note a { color: var(--green-dark); text-decoration: none; font-weight: 600; }
+  .note a:hover { text-decoration: underline; }
+
+  /* Pending / approval waiting state */
+  .pending-body { display: none; padding: 40px 32px 36px; text-align: center; }
+  .spinner {
+    width: 46px; height: 46px; border-radius: 50%;
+    border: 4px solid #eef0f4; border-top-color: var(--orange);
+    margin: 0 auto 22px; animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status-icon {
+    width: 46px; height: 46px; border-radius: 50%; background: var(--green);
+    margin: 0 auto 22px; display: none; align-items: center; justify-content: center;
+  }
+  .status-icon svg { width: 24px; height: 24px; }
+  .pending-body h2 { font-size: 17px; color: var(--text-heading); margin: 0 0 8px; }
+  .pending-body p.desc { font-size: 13.5px; color: var(--text-body); margin: 0 0 4px; line-height: 1.5; }
+  .pending-body p.pending-username { font-size: 13px; color: var(--text-muted); margin: 14px 0 0; }
+  .pending-body p.pending-username b { color: var(--text-heading); }
+
+  @media (max-width: 480px) {
+    .field-grid { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
 <div>
-  <form class="card" method="POST" action="{% url 'register' %}">
-    {% csrf_token %}
-    <div class="card-top">
-      <h1>Create Account</h1>
-      <p>NIA Finance Management System</p>
+  <div class="card" id="registerCard">
+    <form method="POST" action="{% url 'register' %}" id="registerForm">
+      {% csrf_token %}
+      <div class="card-top">
+        <div class="login-seal">
+          <img src="{% static 'image/2020-nia-logo.png' %}" alt="NIA Logo">
+        </div>
+        <h1>Create Account</h1>
+        <p>NIA Finance Management System</p>
+      </div>
+
+      <div class="role-toggle">
+        <input type="radio" id="role-user" name="role" value="user" checked>
+        <input type="radio" id="role-admin" name="role" value="admin">
+        <label for="role-user">User</label>
+        <label for="role-admin">Admin</label>
+      </div>
+
+      <div class="form">
+        <div class="error-msg" id="errorMsg" style="{% if error %}display:block;{% else %}display:none;{% endif %}">
+          {{ error|default:"" }}
+        </div>
+
+        <div class="field">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" placeholder="Choose a username" autocomplete="username" required>
+        </div>
+
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" placeholder="you@example.com" autocomplete="email">
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" placeholder="Create a password" autocomplete="new-password" required>
+          </div>
+          <div class="field">
+            <label for="confirm">Confirm Password</label>
+            <input type="password" id="confirm" name="confirm" placeholder="Re-enter password" autocomplete="new-password" required>
+          </div>
+        </div>
+
+        <button type="submit" class="btn" id="submitBtn">Create Account</button>
+        <p class="hint" style="text-align:center; margin-top:10px;">
+          Your account will need admin approval before you can sign in.
+        </p>
+      </div>
+    </form>
+
+    <!-- Pending approval waiting state -->
+    <div class="pending-body" id="pendingBody">
+      <div class="spinner" id="spinner"></div>
+      <div class="status-icon" id="statusIcon">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M5 13l4 4L19 7" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h2 id="statusTitle">Waiting for admin approval</h2>
+      <p class="desc" id="statusDesc">
+        Your account has been created and is waiting for an administrator to approve it.
+        This page will move on automatically once that happens — no need to refresh.
+      </p>
+      <p class="pending-username">Account: <b id="pendingUsername"></b></p>
     </div>
-
-    <div class="role-toggle">
-      <input type="radio" id="role-user" name="role" value="user" checked>
-      <input type="radio" id="role-admin" name="role" value="admin">
-      <label for="role-user">User</label>
-      <label for="role-admin">Admin</label>
-    </div>
-
-    <div class="form">
-      {% if error %}<div class="error-msg">{{ error }}</div>{% endif %}
-
-      <div class="field">
-        <label for="username">Username</label>
-        <input type="text" id="username" name="username" required>
-      </div>
-      <div class="field">
-        <label for="email">Email</label>
-        <input type="email" id="email" name="email">
-      </div>
-      <div class="field">
-        <label for="password">Password</label>
-        <input type="password" id="password" name="password" required>
-      </div>
-      <div class="field">
-        <label for="confirm">Confirm Password</label>
-        <input type="password" id="confirm" name="confirm" required>
-      </div>
-
-      <button type="submit" class="btn">Create Account</button>
-    </div>
-  </form>
-  <p class="note">Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
-
+  </div>
+  <p class="note" id="signInNote">Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
+  <p class="note">&copy; 2026 National Irrigation Administration. All rights reserved.</p>
 </div>
+
+<script>
+  const registerForm = document.getElementById('registerForm');
+  const registerCard = document.getElementById('registerCard');
+  const pendingBody = document.getElementById('pendingBody');
+  const errorMsg = document.getElementById('errorMsg');
+  const submitBtn = document.getElementById('submitBtn');
+  const signInNote = document.getElementById('signInNote');
+  const statusUrl = "{% url 'registration_status' %}";
+  const loginUrl = "{% url 'login' %}";
+
+  registerForm.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    errorMsg.style.display = 'none';
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Creating account...';
+
+    try {
+      const formData = new FormData(registerForm);
+      const res = await fetch(registerForm.action, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: formData,
+      });
+      const data = await res.json();
+
+      if (!data.ok) {
+        errorMsg.textContent = data.error || 'Something went wrong. Please try again.';
+        errorMsg.style.display = 'block';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Create Account';
+        return;
+      }
+
+      // Switch to the pending/waiting state, in the same card
+      document.getElementById('pendingUsername').textContent = data.username || '';
+      registerForm.style.display = 'none';
+      signInNote.style.display = 'none';
+      pendingBody.style.display = 'block';
+      pollStatus();
+
+    } catch (err) {
+      errorMsg.textContent = 'Network error. Please try again.';
+      errorMsg.style.display = 'block';
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Create Account';
+    }
+  });
+
+  async function pollStatus() {
+    try {
+      const res = await fetch(statusUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+      const data = await res.json();
+
+      if (data.approved) {
+        document.getElementById('spinner').style.display = 'none';
+        document.getElementById('statusIcon').style.display = 'flex';
+        document.getElementById('statusTitle').textContent = 'Account approved!';
+        document.getElementById('statusDesc').textContent = 'Redirecting you to the sign-in page...';
+        setTimeout(function () { window.location.href = loginUrl; }, 1400);
+        return;
+      }
+    } catch (e) {
+      // ignore transient network errors, just keep polling
+    }
+    setTimeout(pollStatus, 3000);
+  }
+</script>
+
 </body>
 </html>

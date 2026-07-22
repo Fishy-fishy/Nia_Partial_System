@@ -18,7 +18,13 @@ from django.contrib.auth import authenticate, login as auth_login, logout as aut
 from django.contrib.auth.models import User
 from django.contrib.auth.decorators import login_required
 from django.urls import reverse
+from django.contrib.auth.decorators import login_required
 
+from django.contrib.auth.hashers import make_password
+from django.contrib import messages
+from django.shortcuts import render, redirect, get_object_or_404
+from django.views.decorators.http import require_POST
+from django.contrib.auth import update_session_auth_hash
 
 
 
@@ -951,6 +957,7 @@ def save_province_table(request):
     return JsonResponse({'ok': False, 'error': 'Invalid method'})
 
 
+@login_required
 def dashboard(request):
     return render(request, "nia_app/dashboard.html")
 
@@ -1114,51 +1121,88 @@ def login_view(request):
         role = request.POST.get("role", "user")
         remember = request.POST.get("remember")
 
-        user = authenticate(request, username=username, password=password)
+        account = User.objects.filter(username=username).first()
 
-        if user is None:
+        if account is None or not account.check_password(password):
             return render(request, "nia_app/login.html", {"error": "Invalid username or password."})
 
-        account_is_admin = user.is_staff or user.is_superuser
+        if not account.is_active:
+            return render(request, "nia_app/login.html", {"error": "Your account is pending admin approval."})
+
+        account_is_admin = account.is_staff or account.is_superuser
 
         if role == "admin" and not account_is_admin:
             return render(request, "nia_app/login.html", {"error": "This account does not have Admin access."})
         if role == "user" and account_is_admin:
             return render(request, "nia_app/login.html", {"error": "This is an Admin account. Please select Admin above."})
 
-        auth_login(request, user)
+        account.backend = "django.contrib.auth.backends.ModelBackend"
+        auth_login(request, account)
         if not remember:
             request.session.set_expiry(0)
 
-        return redirect(_post_login_redirect(user))
+        return redirect(_post_login_redirect(account))
 
     return render(request, "nia_app/login.html")
 
 
 def register_view(request):
     if request.method == "POST":
+        is_ajax = request.headers.get("x-requested-with") == "XMLHttpRequest"
+
         username = request.POST.get("username", "").strip()
         email = request.POST.get("email", "").strip()
         password = request.POST.get("password", "")
         confirm = request.POST.get("confirm", "")
         role = request.POST.get("role", "user")
 
+        def fail(message):
+            if is_ajax:
+                return JsonResponse({"ok": False, "error": message})
+            return render(request, "nia_app/register.html", {"error": message})
+
         if not username or not password:
-            return render(request, "nia_app/register.html", {"error": "Username and password are required."})
+            return fail("Username and password are required.")
         if password != confirm:
-            return render(request, "nia_app/register.html", {"error": "Passwords do not match."})
+            return fail("Passwords do not match.")
         if User.objects.filter(username=username).exists():
-            return render(request, "nia_app/register.html", {"error": "That username is already taken."})
+            return fail("That username is already taken.")
 
         user = User.objects.create_user(username=username, email=email, password=password)
+        user.is_active = False  # pending admin approval
         if role == "admin":
             user.is_staff = True
-            user.save()
+        user.save()
 
-        messages.success(request, "Account created. You can now sign in.")
+        request.session["pending_user_id"] = user.id
+        request.session["pending_username"] = user.username
+
+        if is_ajax:
+            return JsonResponse({"ok": True, "username": user.username})
+
+        messages.success(request, "Account created. An admin must approve your account before you can sign in.")
         return redirect("login")
 
     return render(request, "nia_app/register.html")
+
+def registration_status(request):
+    user_id = request.session.get("pending_user_id")
+    if not user_id:
+        return JsonResponse({"approved": False, "exists": False})
+
+    try:
+        user = User.objects.get(id=user_id)
+    except User.DoesNotExist:
+        request.session.pop("pending_user_id", None)
+        request.session.pop("pending_username", None)
+        return JsonResponse({"approved": False, "exists": False})
+
+    if user.is_active:
+        request.session.pop("pending_user_id", None)
+        request.session.pop("pending_username", None)
+        return JsonResponse({"approved": True})
+
+    return JsonResponse({"approved": False, "exists": True})
 
 
 @login_required
@@ -1170,9 +1214,136 @@ def user_dashboard(request):
 def admin_dashboard(request):
     if not (request.user.is_staff or request.user.is_superuser):
         return redirect("user_dashboard")
-    return render(request, "nia_app/admin_dashboard.html")
+
+    pending_users = User.objects.filter(is_active=False).order_by("-date_joined")
+    users = User.objects.filter(is_active=True).exclude(id=request.user.id).order_by("username")
+
+    return render(request, "nia_app/admin_dashboard.html", {
+        "users": users,
+        "pending_users": pending_users,
+    })
+
+
+@login_required
+@require_POST
+def admin_change_password(request, user_id):
+    if not (request.user.is_staff or request.user.is_superuser):
+        return redirect("user_dashboard")
+
+    target_user = get_object_or_404(User, id=user_id)
+
+    if target_user.id == request.user.id:
+        messages.error(request, "You can't change your own password from this panel. Use your account settings instead.")
+        return redirect("admin_dashboard")
+
+    new_password = request.POST.get("new_password", "")
+    confirm_password = request.POST.get("confirm_password", "")
+
+    if not new_password or new_password != confirm_password:
+        messages.error(request, "Passwords do not match or are empty.")
+        return redirect("admin_dashboard")
+
+    if len(new_password) < 8:
+        messages.error(request, "Password must be at least 8 characters long.")
+        return redirect("admin_dashboard")
+
+    target_user.password = make_password(new_password)
+    target_user.save()
+
+    messages.success(request, f"Password updated for {target_user.username}.")
+    return redirect("admin_dashboard")
+
+
+@login_required
+@require_POST
+def admin_delete_user(request, user_id):
+    if not (request.user.is_staff or request.user.is_superuser):
+        return redirect("user_dashboard")
+
+    target_user = get_object_or_404(User, id=user_id)
+
+    # Prevent an admin from deleting their own account through this panel
+    if target_user.id == request.user.id:
+        messages.error(request, "You cannot delete your own account here.")
+        return redirect("admin_dashboard")
+
+    username = target_user.username
+    target_user.delete()
+
+    messages.success(request, f"Account '{username}' has been deleted.")
+    return redirect("admin_dashboard")
 
 
 def logout_view(request):
     auth_logout(request)
     return redirect("login")
+
+@login_required
+@require_POST
+def change_own_password(request):
+    current_password = request.POST.get("current_password", "")
+    new_password = request.POST.get("new_password", "")
+    confirm_password = request.POST.get("confirm_password", "")
+
+    if not request.user.check_password(current_password):
+        messages.error(request, "Your current password is incorrect.")
+        return redirect("admin_dashboard")
+
+    if not new_password or new_password != confirm_password:
+        messages.error(request, "New passwords do not match or are empty.")
+        return redirect("admin_dashboard")
+
+    if len(new_password) < 8:
+        messages.error(request, "Password must be at least 8 characters long.")
+        return redirect("admin_dashboard")
+
+    request.user.set_password(new_password)
+    request.user.save()
+    update_session_auth_hash(request, request.user)  # keeps you logged in
+
+    messages.success(request, "Your password has been updated.")
+    return redirect("admin_dashboard")
+
+@login_required
+@require_POST
+def delete_own_account(request):
+    current_password = request.POST.get("current_password", "")
+
+    if not request.user.check_password(current_password):
+        messages.error(request, "Incorrect password. Account not deleted.")
+        return redirect("admin_dashboard")
+
+    username = request.user.username
+    request.user.delete()
+    auth_logout(request)
+
+    messages.success(request, f"Account '{username}' has been deleted.")
+    return redirect("login")
+
+
+@login_required
+@require_POST
+def approve_user(request, user_id):
+    if not (request.user.is_staff or request.user.is_superuser):
+        return redirect("user_dashboard")
+
+    target_user = get_object_or_404(User, id=user_id)
+    target_user.is_active = True
+    target_user.save()
+
+    messages.success(request, f"Account '{target_user.username}' approved.")
+    return redirect("admin_dashboard")
+
+
+@login_required
+@require_POST
+def reject_user(request, user_id):
+    if not (request.user.is_staff or request.user.is_superuser):
+        return redirect("user_dashboard")
+
+    target_user = get_object_or_404(User, id=user_id)
+    username = target_user.username
+    target_user.delete()
+
+    messages.success(request, f"Registration request for '{username}' was rejected.")
+    return redirect("admin_dashboard")
